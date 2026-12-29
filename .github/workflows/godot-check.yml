@@ -41,7 +41,6 @@ jobs:
       - name: Install Android export components
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
           sdkmanager --install \
             "platform-tools" \
             "platforms;android-34" \
