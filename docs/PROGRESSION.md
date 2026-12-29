@@ -17,3 +17,6 @@ Každá budova má úrovně 1–5. Vylepšení stojí peníze a zvyšuje její d
 - Úroveň 2: obchod, pekárna
 - Úroveň 3: továrna, logistický sklad
 - Úroveň 4: elektrárna
+
+## Bankovní úvěry
+Město může čerpat úvěr po 25 000 Kč až do limitu 100 000 Kč. Z nesplacené jistiny se každý herní den účtuje úrok 1,2 %. Úvěr se splácí ručně po 25 000 Kč; pokud je dluh nižší, lze doplatit celý zbytek. Úrok je součástí denních výdajů a může město dostat do ztráty.
