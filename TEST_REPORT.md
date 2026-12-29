@@ -1,9 +1,17 @@
 # Mini Empire v0.6.0 – testovací report
 
-## Automatické kontroly
-GitHub Actions workflow importuje projekt v Godot 4.4.1, spouští smoke testy a exportuje Android ARM64 debug APK jako artifact.
+## Poslední úspěšný Android build
+- GitHub Actions run: <https://github.com/Admiral456/Mini-Empire-/actions/runs/52551094776>
+- Godot: 4.4.1
+- Import a parsování projektu: **success**
+- Smoke testy: **success**
+- Android export ARM64: **success**
+- APK: `build/MiniEmpire.apk`, přibližně 27 MB
+- Debug signing: podpis vytvořen a ověřen
+- Artifact: [MiniEmpire-v0.6.0-Android-ARM64-debug](https://github.com/Admiral456/Mini-Empire-/actions/runs/52551094776/artifacts/18157491476)
+- Platnost artifactu do 28. ledna 2027.
 
-## Pokryté testy
+## Ověřené herní systémy
 - Čtyři sezóny a přechody po 24 herních dnech.
 - Výchozí město, obyvatelstvo a vylepšování budov.
 - Zakázky a odměny.
@@ -12,9 +20,14 @@ GitHub Actions workflow importuje projekt v Godot 4.4.1, spouští smoke testy a
 - Ukládání a načítání postupu.
 - Hledání propojených silničních tras a validita dopravních cest.
 - Stavební fáze a nové assety restaurace a kanceláře.
+- Všechny budovy používají lokální SVG assety.
 
 ## Sezónní grafika
-Sezónní barvy trávy a stromů jsou generovány lokálně podle herního dne. Květy, listí a sněhové akcenty jsou kresleny přímo v Godotu; nejsou potřeba žádné nové vzdálené ani externí assety.
+Sezónní barvy trávy a stromů se mění podle herního dne. Květy, listí a sněhové akcenty jsou vykreslovány lokálně přímo v Godotu; nejsou potřeba vzdálené ani externí assety.
 
-## Android
-Workflow vytváří debug APK pro ARM64 a ukládá jej mezi GitHub Actions artifacts na 30 dní. APK není release build pro Google Play.
+## Android konfigurace
+- ARM64 only.
+- Landscape.
+- Internet permission disabled.
+- ETC2/ASTC texture import enabled.
+- Debug-signed APK určené pro ruční instalaci, ne pro Google Play release.

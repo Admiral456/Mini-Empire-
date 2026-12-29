@@ -3,7 +3,7 @@
 **Nativní offline izometrická ekonomická strategie pro Android, vytvořená v Godot 4.**
 
 ## Stav projektu
-Prototyp v0.5.4. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neotevírá webový prohlížeč. Ukládání používá interní cestu `user://mini_empire_save.json`; Android internetové oprávnění je vypnuté.
+Prototyp v0.6.0. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neotevírá webový prohlížeč. Ukládání používá interní cestu `user://mini_empire_save.json`; Android internetové oprávnění je vypnuté.
 
 ## Funkce
 - Barevné izometrické město s vlastní sadou lokálních SVG ilustrací budov.
@@ -31,7 +31,7 @@ Prototyp v0.5.4. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a ne
 4. Spusť projekt klávesou F6 nebo F5.
 
 ## Android APK
-GitHub Actions po úspěšných smoke testech automaticky sestaví Android ARM64 debug APK. Hotový soubor `MiniEmpire.apk` najdeš v artefaktech příslušného běhu v záložce Actions. APK je podepsané dočasným debug klíčem pro ruční instalaci; není určeno k vydání na Google Play. Hra nepoužívá internetové oprávnění.
+GitHub Actions po úspěšných smoke testech automaticky sestavuje Android ARM64 debug APK. [Stáhnout Mini Empire v0.6.0 – Android ARM64 APK](https://github.com/Admiral456/Mini-Empire-/actions/runs/52551094776/artifacts/18157491476). APK má přibližně 27 MB, je podepsané dočasným debug klíčem pro ruční instalaci a není určeno k vydání na Google Play. Artifact je dostupný do 28. ledna 2027. Hra nepoužívá internetové oprávnění.
 
 ## Dokumentace
 - [Vizuální směr](docs/ART_DIRECTION.md)
