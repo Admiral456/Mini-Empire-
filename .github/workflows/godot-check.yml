@@ -32,7 +32,7 @@ jobs:
       - name: Read project version
         id: project-version
         run: |
-          version="$(sed -n 's/^config\/version="\\([^"]*\\)"/\\1/p' project.godot | head -n 1)"
+          version="$(awk -F '"'"' '/^config\/version=/ {print $2; exit}'"'"' project.godot)"
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
