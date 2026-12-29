@@ -1,1 +1,32 @@
-# Mini-Empire-
+# Mini Empire
+
+**Nativní offline izometrická ekonomická strategie pro Android, vytvořená v Godot 4.**
+
+## Stav projektu
+Vývojový prototyp v0.2. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neotevírá webový prohlížeč. Ukládání používá interní cestu `user://mini_empire_save.json`; síťové oprávnění Androidu je vypnuté.
+
+## Funkce prototypu
+- Barevné izometrické město s vlastní sadou lokálních SVG ilustrací budov.
+- Stavění silnic a budov, výběr, demolice a vylepšování.
+- Úrovně hráče, XP a postupné odemykání budov.
+- Budovy s úrovněmi 1–5, kapacitou, výnosy a provozními náklady.
+- Obyvatelé, zaměstnanci, elektřina a základní výrobní řetězec farma → pekárna → obchod.
+- Pohybující se osobní auta, dodávky a nákladní vozidla.
+- Ukládání postupu lokálně v zařízení.
+
+## Otevření projektu
+1. Nainstaluj Godot 4.3 nebo novější řadu Godot 4.
+2. Otevři Godot Project Manager a zvol **Import**.
+3. Vyber soubor `project.godot` v kořenové složce tohoto repozitáře.
+4. Spusť projekt klávesou F6 nebo F5.
+
+## Android APK
+V projektu je připraven exportní preset Android ARM64. Pro export je nutné nainstalovat exportní šablony Godotu a nastavit Android SDK/JDK v editoru. APK nebylo v tomto prostředí sestaveno ani ověřeno na fyzickém telefonu.
+
+## Dokumentace
+- [Vizuální směr](docs/ART_DIRECTION.md)
+- [Postup a levelování](docs/PROGRESSION.md)
+- [Změny](CHANGELOG.md)
+- [Testovací report](TEST_REPORT.md)
+
+Všechny herní obrázky jsou lokální SVG soubory v `assets/buildings/`. Hra nevyužívá vzdálené URL, obrázky z webu ani externí asset servery.

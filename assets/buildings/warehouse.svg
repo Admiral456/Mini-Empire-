@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs>
+  <linearGradient id="grass" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#a8db71"/><stop offset="1" stop-color="#5a9c49"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8f8ff"/><stop offset="1" stop-color="#5e9ab3"/></linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <ellipse cx="256" cy="420" rx="185" ry="38" fill="#334d30" opacity=".22" filter="url(#shadow)"/>
+  <path d="M58 350 255 250 454 350 256 466Z" fill="#477c3d"/>
+  <path d="M58 350 256 466 256 486 58 370Z" fill="#4a8a43"/>
+  <path d="M256 466 454 350 454 370 256 486Z" fill="#356d38"/>
+  <path d="M58 350 256 250 454 350 256 466Z" fill="url(#grass)" stroke="#c6e69b" stroke-width="5"/>
+  <path d="M76 350 256 260 436 350 256 455Z" fill="none" stroke="#d7f0a8" stroke-width="3" opacity=".55"/>
+  <g fill="#398a40"><circle cx="92" cy="337" r="13"/><circle cx="421" cy="350" r="12"/><circle cx="135" cy="396" r="11"/></g><g>
+  <path d="M113 250 259 175 401 250 401 352 259 430 113 352Z" fill="#c9d2cf" stroke="#788989" stroke-width="5"/>
+  <path d="M113 250 259 325 259 430 113 352Z" fill="#e5d7bd"/><path d="M259 325 401 250 401 352 259 430Z" fill="#bdc7c2"/>
+  <path d="M101 245 259 162 415 244 259 333Z" fill="#4b8095" stroke="#345967" stroke-width="5"/>
+  <path d="M101 245 259 333 259 351 101 263Z" fill="#376b7e"/><path d="M259 333 415 244 415 264 259 351Z" fill="#315c6d"/>
+  <path d="M149 279 209 310 209 386 149 355Z" fill="#7897a0" stroke="#526d76" stroke-width="4"/>
+  <path d="M149 279 209 310 209 327 149 296Z" fill="#d6e4dd"/>
+  <path d="M243 327 309 292 309 379 243 414Z" fill="#eef0e4" stroke="#879796" stroke-width="4"/>
+  <path d="M251 339 301 313 301 373 251 399Z" fill="#5d7f88"/>
+  <path d="M325 287 370 264 370 337 325 361Z" fill="#94adb0" stroke="#657f83" stroke-width="4"/>
+  <path d="M122 379 158 398 190 381" fill="none" stroke="#c8b28e" stroke-width="9"/>
+  <rect x="332" y="369" width="32" height="23" fill="#bd8741"/><path d="M332 369l16 -10 16 10" fill="#e0b15f"/>
+ </g></svg>
