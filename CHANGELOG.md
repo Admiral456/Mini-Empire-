@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.2 – Oprava typování a test bootstrapu
+- Explicitní typ Vector2i při čtení sousedních silničních políček.
+- Smoke test nyní končí okamžitě s chybou, pokud se nenačte hlavní scéna nebo herní skript.
+
+# Changelog
+
 ## v0.5.1 – Bezpečnější hledání tras
 - Rekonstrukce silniční trasy má ochranu proti chybnému řetězení předchozích uzlů.
 - Smoke test má výpisy jednotlivých částí a pevný časový limit.

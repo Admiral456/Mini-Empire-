@@ -285,7 +285,7 @@ func road_access_tiles()->Array:
     for b in buildings:
         var origin:=Vector2i(int(b["x"]),int(b["y"]))
         for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]:
-            var road_tile:=origin+offset
+            var road_tile:Vector2i=origin+Vector2i(offset)
             if roads.has(road_tile) and not result.has(road_tile):
                 result.append(road_tile)
     if result.size()<2:

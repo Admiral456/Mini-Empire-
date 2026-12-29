@@ -1,9 +1,10 @@
-# Mini Empire v0.5.1 – testovací report
+# Mini Empire v0.5.2 – testovací report
 
-## Poslední automatický běh
-Aktuální kontrola: <https://github.com/Admiral456/Mini-Empire-/actions>
-
-Workflow nejprve importuje projekt v Godot 4.4.1 a potom spouští smoke test s limitem 90 sekund. Test vypisuje jednotlivé fáze pro snazší diagnostiku.
+## Automatická kontrola
+Workflow <https://github.com/Admiral456/Mini-Empire-/actions> ověřuje:
+1. Import a parsování projektu přes Godot 4.4.1.
+2. Smoke testy ekonomiky, banky, dopravy, konstrukce a lokálních assetů.
+3. Smoke test má časový limit a ukončí se ihned, když se herní skript nenačte.
 
 ## Pokryté testy
 - Výchozí město, obyvatelstvo a vylepšování.

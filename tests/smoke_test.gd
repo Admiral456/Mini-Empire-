@@ -5,10 +5,17 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
     var packed := load("res://scenes/Main.tscn") as PackedScene
-    assert(packed != null, "Main scene must load")
+    if packed == null:
+        push_error("Main scene failed to load.")
+        quit(1)
+        return
     var game: Node = packed.instantiate()
     root.add_child(game)
     await process_frame
+    if not game.has_method("start_new_city"):
+        push_error("Main scene script failed to load; aborting smoke tests.")
+        quit(1)
+        return
 
     print("SMOKE: initial city")
     game.call("start_new_city")
