@@ -72,6 +72,17 @@ var drag_start := Vector2.ZERO
 var last_pointer := Vector2.ZERO
 var dragged := false
 var style_cache: Dictionary = {}
+var panel_mode := "city"
+var missions: Array[Dictionary] = []
+var daily_profit_streak := 0
+var total_bread_sold := 0
+var bread_demand_today := 0
+var bread_sold_today := 0
+var market_price_bread := 95
+var last_revenue := 0
+var last_expenses := 0
+var last_power_supply := 0
+var last_power_need := 0
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
@@ -97,6 +108,17 @@ func start_new_city() -> void:
     player_xp = 0
     balance = 0
     goods = {"wheat":0,"bread":0}
+    daily_profit_streak = 0
+    total_bread_sold = 0
+    bread_demand_today = 0
+    bread_sold_today = 0
+    market_price_bread = 95
+    last_revenue = 0
+    last_expenses = 0
+    last_power_supply = 0
+    last_power_need = 0
+    panel_mode = "city"
+    init_missions()
     for x in range(1,17):
         roads[Vector2i(x,8)] = true
     for y in range(3,14):
@@ -115,6 +137,14 @@ func start_new_city() -> void:
     ]
     refresh_population()
     notify("Green Valley – začínáš budovat své impérium.")
+
+func init_missions()->void:
+    missions=[
+        {"id":"homes","title":"Nová čtvrť","description":"Měj ve městě 4 obytné domy.","target":4,"reward":8500,"xp":55,"claimed":false},
+        {"id":"shop","title":"První obchod","description":"Postav svůj první místní obchod.","target":1,"reward":12000,"xp":70,"claimed":false},
+        {"id":"bread","title":"Vlastní výroba","description":"Prodej celkem 12 bochníků chleba.","target":12,"reward":15000,"xp":90,"claimed":false},
+        {"id":"profit","title":"Zdravé finance","description":"Udrž kladnou bilanci 3 dny za sebou.","target":3,"reward":10000,"xp":70,"claimed":false}
+    ]
 
 func add_building(kind: String, tile: Vector2i, award: bool = true) -> void:
     buildings.append({"id":next_id,"type":kind,"x":tile.x,"y":tile.y,"level":1,"staff":0})
@@ -206,7 +236,7 @@ func draw_building(b:Dictionary)->void:
     if kind=="factory" or kind=="power":
         max_size = Vector2(158,136)*zoom
     var factor := minf(max_size.x/float(tex.get_width()),max_size.y/float(tex.get_height()))
-    var target := Vector2(tex.get_size())*factor*(1.0+float(level-1)*0.025)
+    var target := Vector2(tex.get_size())*factor*(1.0+float(level-1)*0.04)
     var rect := Rect2(center.x-target.x*0.5,center.y-target.y+8*zoom,target.x,target.y)
     if int(b["id"])==selected_id:
         var hw := TILE_W*zoom*0.55
@@ -284,6 +314,7 @@ func draw_header()->void:
     draw_stat(452,"DENNÍ BILANCE",("+" if balance>=0 else "−")+fmt_money(abs(balance)),Color("#7de0a7") if balance>=0 else Color("#ff8b82"),155)
     draw_stat(620,"OBYVATELÉ",str(population),Color("#f4f3e8"),100)
     draw_stat(732,"ÚROVEŇ","Lv. "+str(player_level)+" · "+str(player_xp)+"/"+str(xp_next()),Color("#f5d47d"),185)
+    draw_stat(936,"DEN / OBDOBÍ",str(day)+" · "+season_name(),Color("#e9d18c"),120)
     draw_button(Rect2(1080,22,44,42),"Ⅱ" if not paused else "▶",true,Color("#294550"))
     draw_button(Rect2(1130,22,48,42),str(speed)+"×",true,Color("#294550"))
     draw_button(Rect2(1184,22,72,42),"ULOŽIT",true,Color("#d8b872"))
@@ -295,36 +326,134 @@ func draw_stat(x:float,label:String,value:String,color:Color,width:float)->void:
 
 func draw_inspector()->void:
     draw_panel(PANEL_RECT,Color("#1c3038"),Color("#49646a"))
+    draw_inspector_tabs()
+    if panel_mode=="missions":
+        draw_mission_panel()
+    elif panel_mode=="finance":
+        draw_finance_panel()
+    else:
+        draw_city_panel()
+
+func draw_inspector_tabs()->void:
+    var tabs: Array = [
+        {"id":"city","label":"MĚSTO","x":984.0},
+        {"id":"missions","label":"ÚKOLY","x":1068.0},
+        {"id":"finance","label":"FINANCE","x":1152.0}
+    ]
+    for tab in tabs:
+        var active:bool=panel_mode==tab["id"]
+        draw_button(Rect2(float(tab["x"]),98,78,30),tab["label"],true,Color("#d9b66f") if active else Color("#29434b"))
+
+func draw_city_panel()->void:
     var b:=selected_building()
     if b.is_empty():
-        draw_string(ThemeDB.fallback_font,Vector2(992,116),"PŘEHLED MĚSTA",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,149),"Green Valley",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("#f5f4e8"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,179),"Městská úroveň "+str(player_level),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#f3d37e"))
-        draw_rect(Rect2(992,195,250,11),Color("#344a50"),true)
-        draw_rect(Rect2(992,195,250.0*float(player_xp)/float(xp_next()),11),Color("#e3b85e"),true)
-        text_line(992,238,"Obyvatelé",str(population))
-        text_line(992,270,"Počet budov",str(buildings.size()))
-        text_line(992,302,"Obilí / chléb",str(goods["wheat"])+" / "+str(goods["bread"]))
-        draw_string(ThemeDB.fallback_font,Vector2(992,374),"DALŠÍ ODEMČENÍ",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,405),unlock_hint(),HORIZONTAL_ALIGNMENT_LEFT,250,13,Color("#f4e4b7"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,472),"Vylepšuj budovy pro vyšší",HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#a9c1bc"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,493),"kapacitu, výkon a zisky.",HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#a9c1bc"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,158),"GREEN VALLEY",HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color("#f5f4e8"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,187),"Městská úroveň "+str(player_level),HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color("#f3d37e"))
+        draw_rect(Rect2(992,202,250,11),Color("#344a50"),true)
+        draw_rect(Rect2(992,202,250.0*float(player_xp)/float(xp_next()),11),Color("#e3b85e"),true)
+        text_line(992,246,"Obyvatelé",str(population))
+        text_line(992,278,"Počet budov",str(buildings.size()))
+        text_line(992,310,"Obilí / chléb",str(goods["wheat"])+" / "+str(goods["bread"]))
+        draw_string(ThemeDB.fallback_font,Vector2(992,382),"DALŠÍ ODEMČENÍ",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,413),unlock_hint(),HORIZONTAL_ALIGNMENT_LEFT,250,13,Color("#f4e4b7"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,477),"Vyber budovu na mapě pro",HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#a9c1bc"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,498),"detail, provoz a vylepšení.",HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#a9c1bc"))
         draw_button(Rect2(992,548,250,46),"DALŠÍ DEN  ›",true,Color("#75bb73"))
     else:
         var kind:String=b["type"]
         var def:Dictionary=DEFS[kind]
         var lvl:=int(b["level"])
-        draw_string(ThemeDB.fallback_font,Vector2(992,116),"DETAIL OBJEKTU",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,150),def["name"],HORIZONTAL_ALIGNMENT_LEFT,250,20,Color("#f5f4e8"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,180),"ÚROVEŇ  "+str(lvl)+" / 5",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2cd77"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,220),def["description"],HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#a8bebb"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,157),def["name"],HORIZONTAL_ALIGNMENT_LEFT,250,19,Color("#f5f4e8"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,186),"ÚROVEŇ  "+str(lvl)+" / 5",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2cd77"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,224),def["description"],HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#a8bebb"))
         var mult:=1.0+float(lvl-1)*0.35
-        text_line(992,300,"Příjem / den",fmt_money(int(def["income"]*mult)))
-        text_line(992,332,"Údržba / den",fmt_money(int(def["maintenance"]*lvl)))
-        text_line(992,364,"Pracovní místa",str(int(def["workers"])*lvl) if kind!="home" else "—")
-        draw_button(Rect2(992,420,250,48),"VYLEPŠIT · "+fmt_money(upgrade_cost(b)),lvl<5 and money>=upgrade_cost(b),Color("#75bb73"))
-        draw_button(Rect2(992,478,250,44),"ZBOURAT · VRÁTÍ 25 %",true,Color("#a8574e"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,558),"Úrovně mění vzhled i výkon.",HORIZONTAL_ALIGNMENT_LEFT,250,11,Color("#a8bebb"))
+        text_line(992,302,"Příjem / den",fmt_money(int(def["income"]*mult)))
+        text_line(992,334,"Údržba / den",fmt_money(int(def["maintenance"]*lvl)))
+        text_line(992,366,"Pracovní místa",str(int(def["workers"])*lvl) if kind!="home" else "—")
+        if kind=="home":
+            text_line(992,398,"Obyvatelé",str(6+(lvl-1)*4))
+        else:
+            text_line(992,398,"Zaměstnáno",str(int(b.get("staff",0)))+" / "+str(int(def["workers"])*lvl))
+        draw_button(Rect2(992,452,250,48),"VYLEPŠIT · "+fmt_money(upgrade_cost(b)),lvl<5 and money>=upgrade_cost(b),Color("#75bb73"))
+        draw_button(Rect2(992,510,250,42),"ZBOURAT · VRÁTÍ 25 %",true,Color("#a8574e"))
+        draw_string(ThemeDB.fallback_font,Vector2(992,574),"Úrovně mění vzhled i výkon.",HORIZONTAL_ALIGNMENT_LEFT,250,11,Color("#a8bebb"))
+
+func draw_mission_panel()->void:
+    draw_string(ThemeDB.fallback_font,Vector2(992,157),"MĚSTSKÉ ZAKÁZKY",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#f5f4e8"))
+    draw_string(ThemeDB.fallback_font,Vector2(992,179),"Plň cíle a získávej odměny.",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8bebb"))
+    for i in range(missions.size()):
+        var mission:Dictionary=missions[i]
+        var y:=190.0+float(i)*99.0
+        draw_panel(Rect2(984,y,268,92),Color("#263d43"),Color("#466068"))
+        draw_string(ThemeDB.fallback_font,Vector2(994,y+19),String(mission["title"]),HORIZONTAL_ALIGNMENT_LEFT,160,12,Color("#f5dfac"))
+        draw_string(ThemeDB.fallback_font,Vector2(994,y+36),String(mission["description"]),HORIZONTAL_ALIGNMENT_LEFT,160,10,Color("#b2c4bd"))
+        var progress_value:=mini(mission_progress(mission),int(mission["target"]))
+        var progress_text:=str(progress_value)+" / "+str(mission["target"])
+        draw_string(ThemeDB.fallback_font,Vector2(994,y+54),progress_text,HORIZONTAL_ALIGNMENT_LEFT,150,10,Color("#e5eee0"))
+        draw_rect(Rect2(994,y+61,155,7),Color("#40565a"),true)
+        draw_rect(Rect2(994,y+61,155.0*float(progress_value)/float(mission["target"]),7),Color("#80c47a"),true)
+        draw_string(ThemeDB.fallback_font,Vector2(994,y+82),"ODMĚNA  "+fmt_money(int(mission["reward"]))+"  ·  "+str(mission["xp"])+" XP",HORIZONTAL_ALIGNMENT_LEFT,166,9,Color("#e6c77e"))
+        var claimed:bool=bool(mission.get("claimed",false))
+        var complete:bool=progress_value>=int(mission["target"])
+        var label: String="HOTOVO" if claimed else ("VYZVED" if complete else "ZAMČENO")
+        draw_button(mission_claim_rect(i),label,complete and not claimed,Color("#75bb73"))
+
+func draw_finance_panel()->void:
+    draw_string(ThemeDB.fallback_font,Vector2(992,157),"EKONOMICKÝ PŘEHLED",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("#f5f4e8"))
+    draw_string(ThemeDB.fallback_font,Vector2(992,180),"Poslední uzavřený den",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8bebb"))
+    text_line(992,222,"Tržby",fmt_money(last_revenue))
+    text_line(992,254,"Provozní náklady",fmt_money(last_expenses))
+    text_line(992,286,"Čistá bilance",fmt_money(balance))
+    draw_line(Vector2(992,305),Vector2(1242,305),Color("#49646a"),1.0)
+    draw_string(ThemeDB.fallback_font,Vector2(992,337),"KAPACITY MĚSTA",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
+    text_line(992,370,"Pracovní síla",str(int(float(population)*0.48)))
+    text_line(992,402,"Požadovaná energie",str(last_power_need)+" MW")
+    text_line(992,434,"Výroba energie",str(last_power_supply)+" MW")
+    draw_line(Vector2(992,453),Vector2(1242,453),Color("#49646a"),1.0)
+    draw_string(ThemeDB.fallback_font,Vector2(992,484),"TRH A ZÁSOBY",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
+    text_line(992,516,"Cena chleba",str(market_price_bread)+" Kč")
+    text_line(992,548,"Prodáno celkem",str(total_bread_sold))
+    draw_string(ThemeDB.fallback_font,Vector2(992,584),"Zisková série: "+str(daily_profit_streak)+" dní",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a9c1bc"))
+
+func mission_claim_rect(index:int)->Rect2:
+    return Rect2(1164,240.0+float(index)*99.0,78,35)
+
+func mission_progress(mission:Dictionary)->int:
+    match String(mission["id"]):
+        "homes":
+            return count_buildings("home")
+        "shop":
+            return count_buildings("shop")
+        "bread":
+            return total_bread_sold
+        "profit":
+            return daily_profit_streak
+    return 0
+
+func count_buildings(kind:String)->int:
+    var total:=0
+    for b in buildings:
+        if String(b["type"])==kind:
+            total+=1
+    return total
+
+func claim_mission(index:int)->void:
+    if index<0 or index>=missions.size():
+        return
+    var mission:Dictionary=missions[index]
+    if bool(mission.get("claimed",false)):
+        return
+    if mission_progress(mission)<int(mission["target"]):
+        notify("Tato zakázka ještě není splněná.")
+        return
+    mission["claimed"]=true
+    money+=int(mission["reward"])
+    award_xp(int(mission["xp"]))
+    notify("Zakázka splněna · +"+fmt_money(int(mission["reward"]))+" · +"+str(mission["xp"])+" XP")
+    save_game(false)
+
+func draw_city_panel_unused_placeholder()->void:
+    pass
 
 func text_line(x:float,y:float,label:String,value:String)->void:
     draw_string(ThemeDB.fallback_font,Vector2(x,y),label,HORIZONTAL_ALIGNMENT_LEFT,140,12,Color("#9fb5b4"))
@@ -500,18 +629,35 @@ func ui_click(point:Vector2)->bool:
                 notify("Odemkneš na úrovni "+str(unlock_level(tool))+".")
             return true
     if PANEL_RECT.has_point(point):
-        var b:=selected_building()
-        if b.is_empty():
-            if Rect2(992,548,250,46).has_point(point):
-                advance_day()
-                return true
-        else:
-            if Rect2(992,420,250,48).has_point(point):
-                upgrade_selected()
-                return true
-            if Rect2(992,478,250,44).has_point(point):
-                demolish_selected()
-                return true
+        if Rect2(984,98,78,30).has_point(point):
+            panel_mode="city"
+            return true
+        if Rect2(1068,98,78,30).has_point(point):
+            panel_mode="missions"
+            selected_id=-1
+            return true
+        if Rect2(1152,98,78,30).has_point(point):
+            panel_mode="finance"
+            selected_id=-1
+            return true
+        if panel_mode=="missions":
+            for i in range(missions.size()):
+                if mission_claim_rect(i).has_point(point):
+                    claim_mission(i)
+                    return true
+        elif panel_mode=="city":
+            var b:=selected_building()
+            if b.is_empty():
+                if Rect2(992,548,250,46).has_point(point):
+                    advance_day()
+                    return true
+            else:
+                if Rect2(992,452,250,48).has_point(point):
+                    upgrade_selected()
+                    return true
+                if Rect2(992,510,250,42).has_point(point):
+                    demolish_selected()
+                    return true
     return false
 
 func world_click(point:Vector2)->void:
@@ -523,6 +669,7 @@ func world_click(point:Vector2)->void:
         found=building_at(tile)
     if active_tool=="select":
         selected_id=int(found["id"]) if not found.is_empty() else -1
+        panel_mode="city"
         return
     if active_tool=="road":
         if occupied(tile):
@@ -632,6 +779,10 @@ func advance_day()->void:
         else:
             power_need+=2*int(b["level"])
     var power_factor:=1.0 if power_supply>=power_need else maxf(0.45,float(power_supply)/maxf(1.0,float(power_need)))
+    bread_demand_today=maxi(1,ceili(float(population)*0.22))
+    market_price_bread=clampi(95+(bread_demand_today-int(goods["bread"]))*4,65,165)
+    bread_sold_today=0
+    var remaining_bread_demand:=bread_demand_today
     var revenue:=population*13
     var expenses:=0
     var workers_used:=0
@@ -653,9 +804,12 @@ func advance_day()->void:
         var income:=int(float(def["income"])*multiplier*staffing*power_factor)
         if kind=="shop":
             income+=int(float(population)*9.0*staffing*power_factor)
-            var sold:=mini(int(goods["bread"]),2*lvl)
+            var sold:=mini(int(goods["bread"]),remaining_bread_demand)
             goods["bread"]-=sold
-            income+=sold*95
+            remaining_bread_demand-=sold
+            bread_sold_today+=sold
+            total_bread_sold+=sold
+            income+=sold*market_price_bread
         elif kind=="farm":
             goods["wheat"]=mini(int(goods["wheat"])+4*lvl,100)
         elif kind=="bakery":
@@ -666,8 +820,15 @@ func advance_day()->void:
     expenses+=int(power_need*7)
     balance=revenue-expenses
     money+=balance
+    last_revenue = revenue
+    last_expenses = expenses
+    last_power_supply = power_supply
+    last_power_need = power_need
     if balance>0:
+        daily_profit_streak += 1
         award_xp(4)
+    else:
+        daily_profit_streak = 0
     if money< -12000:
         money=-12000
         paused=true
@@ -684,7 +845,10 @@ func save_game(show_message:bool=true)->void:
         road_data.append([tile.x,tile.y])
     var payload:Dictionary={
         "money":money,"day":day,"player_level":player_level,"player_xp":player_xp,
-        "balance":balance,"goods":goods,"roads":road_data,"buildings":buildings,"next_id":next_id
+        "balance":balance,"goods":goods,"roads":road_data,"buildings":buildings,"next_id":next_id,
+        "missions":missions,"daily_profit_streak":daily_profit_streak,"total_bread_sold":total_bread_sold,
+        "market_price_bread":market_price_bread,"last_revenue":last_revenue,"last_expenses":last_expenses,
+        "last_power_supply":last_power_supply,"last_power_need":last_power_need
     }
     var file:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file==null:
@@ -712,6 +876,20 @@ func load_game()->bool:
     player_xp=int(data.get("player_xp",0))
     balance=int(data.get("balance",0))
     goods=data.get("goods",goods)
+    daily_profit_streak=int(data.get("daily_profit_streak",0))
+    total_bread_sold=int(data.get("total_bread_sold",0))
+    market_price_bread=int(data.get("market_price_bread",95))
+    last_revenue=int(data.get("last_revenue",0))
+    last_expenses=int(data.get("last_expenses",0))
+    last_power_supply=int(data.get("last_power_supply",0))
+    last_power_need=int(data.get("last_power_need",0))
+    if data.has("missions"):
+        missions.clear()
+        for mission_data in data.get("missions",[]):
+            if mission_data is Dictionary:
+                missions.append(mission_data)
+        if missions.is_empty():
+            init_missions()
     buildings.clear()
     for b in data.get("buildings",[]):
         buildings.append(b)
