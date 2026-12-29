@@ -21,8 +21,10 @@ const TOOLS := [
     {"id":"farm","label":"FARMA","cost":"18 000 Kč"},
     {"id":"shop","label":"OBCHOD","cost":"25 000 Kč"},
     {"id":"bakery","label":"PEKÁRNA","cost":"30 000 Kč"},
+    {"id":"restaurant","label":"RESTAURACE","cost":"32 000 Kč"},
     {"id":"warehouse","label":"SKLAD","cost":"22 000 Kč"},
     {"id":"factory","label":"TOVÁRNA","cost":"48 000 Kč"},
+    {"id":"office","label":"KANCELÁŘE","cost":"55 000 Kč"},
     {"id":"power","label":"ELEKTRÁRNA","cost":"40 000 Kč"},
     {"id":"road","label":"SILNICE","cost":"250 Kč"}
 ]
@@ -32,8 +34,10 @@ const DEFS := {
     "farm":{"name":"Farma","cost":18000,"maintenance":230,"income":620,"workers":3,"unlock":1,"asset":"farm","description":"Vyrábí obilí a vytváří pracovní místa."},
     "shop":{"name":"Místní obchod","cost":25000,"maintenance":360,"income":1050,"workers":4,"unlock":2,"asset":"shop","description":"Prodává zboží obyvatelům města."},
     "bakery":{"name":"Pekárna","cost":30000,"maintenance":430,"income":1450,"workers":5,"unlock":2,"asset":"bakery","description":"Zpracovává obilí na chléb."},
+    "restaurant":{"name":"Restaurace","cost":32000,"maintenance":620,"income":1800,"workers":7,"unlock":3,"asset":"restaurant","description":"Prodává jídlo a služby rostoucímu městu."},
     "warehouse":{"name":"Logistický sklad","cost":22000,"maintenance":260,"income":520,"workers":3,"unlock":3,"asset":"warehouse","description":"Zlepšuje distribuci a obchodní kapacitu."},
     "factory":{"name":"Továrna","cost":48000,"maintenance":780,"income":2350,"workers":8,"unlock":3,"asset":"factory","description":"Průmyslový podnik s vysokými náklady i výnosy."},
+    "office":{"name":"Kancelářská budova","cost":55000,"maintenance":880,"income":2600,"workers":10,"unlock":4,"asset":"office","description":"Vytváří kvalifikovaná pracovní místa a stabilní příjmy."},
     "power":{"name":"Elektrárna","cost":40000,"maintenance":690,"income":240,"workers":4,"unlock":4,"asset":"power_plant","description":"Dodává energii podnikům ve městě."}
 }
 
@@ -44,8 +48,10 @@ const ASSET_PATHS := {
     "farm":"res://assets/buildings/farm.svg",
     "shop":"res://assets/buildings/shop.svg",
     "bakery":"res://assets/buildings/bakery.svg",
+    "restaurant":"res://assets/buildings/restaurant.svg",
     "warehouse":"res://assets/buildings/warehouse.svg",
     "factory":"res://assets/buildings/factory.svg",
+    "office":"res://assets/buildings/office.svg",
     "power_plant":"res://assets/buildings/power_plant.svg"
 }
 
@@ -135,13 +141,7 @@ func start_new_city() -> void:
     add_building("home",Vector2i(5,7),false)
     add_building("home",Vector2i(12,7),false)
     add_building("farm",Vector2i(14,11),false)
-    cars = [
-        {"route":"h","progress":0.08,"speed":0.10,"color":Color("#d94f42"),"kind":"car"},
-        {"route":"h","progress":0.44,"speed":0.085,"color":Color("#247fc3"),"kind":"car"},
-        {"route":"h","progress":0.77,"speed":0.12,"color":Color("#e6b23d"),"kind":"van"},
-        {"route":"v","progress":0.27,"speed":0.07,"color":Color("#f3eee1"),"kind":"van"},
-        {"route":"v","progress":0.68,"speed":0.09,"color":Color("#b94c3e"),"kind":"truck"}
-    ]
+    init_traffic()
     refresh_population()
     notify("Green Valley – začínáš budovat své impérium.")
 
@@ -153,8 +153,24 @@ func init_missions()->void:
         {"id":"profit","title":"Zdravé finance","description":"Udrž kladnou bilanci 3 dny za sebou.","target":3,"reward":10000,"xp":70,"claimed":false}
     ]
 
+func build_duration(kind:String)->int:
+    match kind:
+        "home":
+            return 1
+        "farm","shop":
+            return 2
+        "bakery","restaurant","warehouse":
+            return 3
+        "factory","office","power":
+            return 4
+    return 2
+
 func add_building(kind: String, tile: Vector2i, award: bool = true) -> void:
-    buildings.append({"id":next_id,"type":kind,"x":tile.x,"y":tile.y,"level":1,"staff":0})
+    var duration:=build_duration(kind) if award else 0
+    buildings.append({
+        "id":next_id,"type":kind,"x":tile.x,"y":tile.y,"level":1,"staff":0,
+        "build_remaining_days":duration,"build_initial_days":duration
+    })
     next_id += 1
     if award:
         award_xp(26)
@@ -165,8 +181,7 @@ func _process(delta: float) -> void:
         if tick >= 10.0:
             tick = 0.0
             advance_day()
-        for car in cars:
-            car["progress"] = fposmod(float(car["progress"]) + delta * float(car["speed"]),1.0)
+        advance_traffic(delta*float(speed))
     if toast_timer > 0.0:
         toast_timer -= delta
     queue_redraw()
@@ -232,13 +247,16 @@ func draw_ellipse(center:Vector2,radii:Vector2,color:Color)->void:
 func draw_building(b:Dictionary)->void:
     var kind:String = b["type"]
     var level := int(b["level"])
+    var center := tile_to_screen(Vector2i(int(b["x"]),int(b["y"])))
+    if int(b.get("build_remaining_days",0))>0:
+        draw_construction_site(center,b)
+        return
     var key:String = DEFS[kind]["asset"]
     if kind=="home":
         key = "house_l1" if level==1 else ("house_l2" if level==2 else "apartment")
     var tex:Texture2D = textures.get(key)
     if tex==null:
         return
-    var center := tile_to_screen(Vector2i(int(b["x"]),int(b["y"])))
     var max_size := Vector2(146,132)*zoom
     if kind=="factory" or kind=="power":
         max_size = Vector2(158,136)*zoom
@@ -250,34 +268,246 @@ func draw_building(b:Dictionary)->void:
         var hh := TILE_H*zoom*0.65
         draw_polyline(PackedVector2Array([center+Vector2(0,-hh),center+Vector2(hw,0),center+Vector2(0,hh),center+Vector2(-hw,0),center+Vector2(0,-hh)]),Color("#ffe28d"),2.8*zoom)
     draw_texture_rect(tex,rect,false)
+    draw_level_additions(kind,level,center)
     var badge := Vector2(center.x+31*zoom,center.y-target.y+14*zoom)
     draw_circle(badge,11*zoom,Color("#243f4b"))
     draw_arc(badge,11*zoom,0,TAU,24,Color("#ffd36e"),2.2*zoom)
     draw_string(ThemeDB.fallback_font,badge+Vector2(-4*zoom,4*zoom),str(level),HORIZONTAL_ALIGNMENT_CENTER,-1,10*zoom,Color.WHITE)
 
+func road_tile_list()->Array:
+    var result:Array=[]
+    for tile in roads.keys():
+        result.append(tile)
+    return result
+
+func road_access_tiles()->Array:
+    var result:Array=[]
+    for b in buildings:
+        var origin:=Vector2i(int(b["x"]),int(b["y"]))
+        for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]:
+            var road_tile:=origin+offset
+            if roads.has(road_tile) and not result.has(road_tile):
+                result.append(road_tile)
+    if result.size()<2:
+        result=road_tile_list()
+    return result
+
+func find_road_path(start:Vector2i,goal:Vector2i)->Array:
+    if not roads.has(start) or not roads.has(goal):
+        return []
+    var queue:Array=[start]
+    var visited:Dictionary={start:true}
+    var previous:Dictionary={}
+    var found:=false
+    while not queue.is_empty():
+        var current:Vector2i=queue.pop_front()
+        if current==goal:
+            found=true
+            break
+        for offset in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]:
+            var next:Vector2i=current+offset
+            if roads.has(next) and not visited.has(next):
+                visited[next]=true
+                previous[next]=current
+                queue.append(next)
+    if not found:
+        return []
+    var path:Array=[goal]
+    var cursor:Vector2i=goal
+    while cursor!=start:
+        cursor=previous[cursor]
+        path.push_front(cursor)
+    return path
+
+func create_traffic_route()->Array:
+    var access:=road_access_tiles()
+    if access.size()<2:
+        return []
+    for attempt in range(16):
+        var start:Vector2i=access[randi_range(0,access.size()-1)]
+        var goal:Vector2i=access[randi_range(0,access.size()-1)]
+        if start==goal:
+            continue
+        var path:=find_road_path(start,goal)
+        if path.size()>=3:
+            return path
+    var tiles:=road_tile_list()
+    if tiles.size()>=3:
+        for i in range(tiles.size()):
+            var path:=find_road_path(tiles[0],tiles[i])
+            if path.size()>=3:
+                return path
+    return []
+
+func make_vehicle(kind:String,color:Color,vehicle_speed:float)->Dictionary:
+    var path:=create_traffic_route()
+    return {"path":path,"progress":0.0,"speed":vehicle_speed,"color":color,"kind":kind}
+
+func init_traffic()->void:
+    cars.clear()
+    randomize()
+    cars.append(make_vehicle("car",Color("#d94f42"),2.4))
+    cars.append(make_vehicle("car",Color("#247fc3"),2.1))
+    cars.append(make_vehicle("taxi",Color("#e6b23d"),2.6))
+    cars.append(make_vehicle("van",Color("#f3eee1"),1.8))
+    cars.append(make_vehicle("truck",Color("#b94c3e"),1.35))
+    cars.append(make_vehicle("bus",Color("#4f9d79"),1.5))
+    cars.append(make_vehicle("delivery",Color("#d6a64c"),1.7))
+
+func advance_traffic(delta:float)->void:
+    for i in range(cars.size()):
+        var car:Dictionary=cars[i]
+        var path:Array=car.get("path",[])
+        if path.size()<2:
+            car["path"]=create_traffic_route()
+            car["progress"]=0.0
+            continue
+        var progress:=float(car["progress"])
+        if not vehicle_is_blocked(i,car):
+            progress+=delta*float(car["speed"])
+        if progress>=float(path.size()-1):
+            car["path"]=create_traffic_route()
+            car["progress"]=0.0
+        else:
+            car["progress"]=progress
+        cars[i]=car
+
+func vehicle_is_blocked(vehicle_index:int,car:Dictionary)->bool:
+    var path:Array=car.get("path",[])
+    if path.size()<2:
+        return false
+    for other_index in range(cars.size()):
+        if other_index==vehicle_index:
+            continue
+        var other:Dictionary=cars[other_index]
+        var other_path:Array=other.get("path",[])
+        if other_path.size()<2:
+            continue
+        if other_path[0]==path[0] and other_path[other_path.size()-1]==path[path.size()-1]:
+            var gap:=float(other.get("progress",0.0))-float(car.get("progress",0.0))
+            if gap>0.0 and gap<0.85:
+                return true
+    return false
+
+func draw_construction_site(center:Vector2,b:Dictionary)->void:
+    var hw:=TILE_W*zoom*0.48
+    var hh:=TILE_H*zoom*0.52
+    var pad:=PackedVector2Array([
+        center+Vector2(0,-hh),center+Vector2(hw,0),
+        center+Vector2(0,hh),center+Vector2(-hw,0)
+    ])
+    draw_colored_polygon(pad,Color("#b79a69"))
+    draw_polyline(PackedVector2Array([pad[0],pad[1],pad[2],pad[3],pad[0]]),Color("#f0d79d"),1.4*zoom)
+    draw_colored_polygon(PackedVector2Array([
+        center+Vector2(-24,-8)*zoom,center+Vector2(16,-26)*zoom,
+        center+Vector2(34,-16)*zoom,center+Vector2(-6,4)*zoom
+    ]),Color("#c8b07c"))
+    var post_color:=Color("#e8c66d")
+    for x_offset in [-23.0,22.0]:
+        draw_line(center+Vector2(x_offset,-48)*zoom,center+Vector2(x_offset,4)*zoom,post_color,3.0*zoom)
+    draw_line(center+Vector2(-23,-48)*zoom,center+Vector2(22,-48)*zoom,post_color,3.0*zoom)
+    draw_line(center+Vector2(-23,-30)*zoom,center+Vector2(22,-30)*zoom,post_color,2.0*zoom)
+    draw_line(center+Vector2(-23,-48)*zoom,center+Vector2(22,-30)*zoom,Color("#f2e5c4"),1.2*zoom)
+    draw_line(center+Vector2(22,-48)*zoom,center+Vector2(-23,-30)*zoom,Color("#f2e5c4"),1.2*zoom)
+    draw_rect(Rect2(center+Vector2(-8,-20)*zoom,Vector2(16,24)*zoom),Color("#a8b7b1"),true)
+    draw_rect(Rect2(center+Vector2(-5,-16)*zoom,Vector2(10,18)*zoom),Color("#718b86"),true)
+    draw_rect(Rect2(center+Vector2(-27,13)*zoom,Vector2(54,5)*zoom),Color("#263f43"),true)
+    var initial:=maxi(1,int(b.get("build_initial_days",1)))
+    var remaining:=int(b.get("build_remaining_days",0))
+    var progress:=clampf(1.0-float(remaining)/float(initial),0.0,1.0)
+    draw_rect(Rect2(center+Vector2(-25,14)*zoom,Vector2(50*progress,3)*zoom),Color("#80d28a"),true)
+    draw_string(ThemeDB.fallback_font,center+Vector2(0,-56)*zoom,"STAVBA",HORIZONTAL_ALIGNMENT_CENTER,68*zoom,9*zoom,Color("#fff0c4"))
+    if int(b["id"])==selected_id:
+        draw_polyline(PackedVector2Array([pad[0],pad[1],pad[2],pad[3],pad[0]]),Color("#ffe28d"),2.5*zoom)
+
+func draw_level_additions(kind:String,level:int,center:Vector2)->void:
+    if level<2:
+        return
+    var s:=zoom
+    var accent:=Color("#e9c16d")
+    match kind:
+        "farm":
+            var field_origin:=center+Vector2(31,20)*s
+            for row in range(mini(level,5)):
+                var offset:=float(row)*4.0
+                draw_line(field_origin+Vector2(-4,offset),field_origin+Vector2(19,offset-12),Color("#9c7139"),1.8*s)
+                draw_line(field_origin+Vector2(-4,offset+2),field_origin+Vector2(19,offset-10),Color("#e2bd55"),1.0*s)
+            if level>=4:
+                draw_circle(center+Vector2(42,1)*s,4*s,Color("#d44e3d"))
+                draw_rect(Rect2(center+Vector2(37,-2)*s,Vector2(10,5)*s),Color("#e3b34d"),true)
+        "shop":
+            var awning:=center+Vector2(26,-29)*s
+            draw_rect(Rect2(awning,Vector2(31,7)*s),Color("#f2e7cb"),true)
+            for stripe in range(4):
+                draw_rect(Rect2(awning+Vector2(float(stripe)*8,0)*s,Vector2(4,7)*s),Color("#d64f3f"),true)
+            draw_rect(Rect2(center+Vector2(33,-43)*s,Vector2(18,8)*s),Color("#4f96a5"),true)
+            if level>=4:
+                draw_circle(center+Vector2(45,-25)*s,3*s,accent)
+        "bakery":
+            draw_rect(Rect2(center+Vector2(30,-58)*s,Vector2(8,24)*s),Color("#b74d3e"),true)
+            draw_rect(Rect2(center+Vector2(28,-61)*s,Vector2(12,4)*s),Color("#e7e2d4"),true)
+            for puff in range(mini(level,3)):
+                draw_circle(center+Vector2(34+float(puff)*5,-67-float(puff)*5)*s,3.2*s,Color(0.9,0.93,0.86,0.55))
+        "restaurant":
+            var terrace:=center+Vector2(27,18)*s
+            draw_colored_polygon(PackedVector2Array([
+                terrace,terrace+Vector2(28,-15)*s,
+                terrace+Vector2(40,-8)*s,terrace+Vector2(12,8)*s
+            ]),Color("#d3ad78"))
+            for table in range(mini(level,3)):
+                var p:=terrace+Vector2(12+float(table)*10,-4-float(table)*5)*s
+                draw_circle(p,3.8*s,Color("#f6e8cb"))
+                draw_line(p+Vector2(-4,0)*s,p+Vector2(4,0)*s,Color("#85644c"),1.0*s)
+            draw_rect(Rect2(center+Vector2(19,-30)*s,Vector2(29,6)*s),Color("#f2d9a8"),true)
+            draw_line(center+Vector2(21,-30)*s,center+Vector2(47,-30)*s,Color("#c34f43"),2.0*s)
+        "warehouse":
+            for crate in range(mini(level,4)):
+                var p:=center+Vector2(36+float(crate%2)*9,12-float(crate/2)*8)*s
+                draw_rect(Rect2(p,Vector2(8,7)*s),Color("#b47b43"),true)
+                draw_line(p,p+Vector2(8,7)*s,Color("#e0bb77"),1.0*s)
+            if level>=4:
+                draw_rect(Rect2(center+Vector2(40,-27)*s,Vector2(17,9)*s),Color("#e7e4d7"),true)
+        "factory":
+            draw_rect(Rect2(center+Vector2(38,-62)*s,Vector2(8,34)*s),Color("#b64c3e"),true)
+            draw_rect(Rect2(center+Vector2(36,-64)*s,Vector2(12,5)*s),Color("#e5e0d2"),true)
+            for puff in range(mini(level,3)):
+                draw_circle(center+Vector2(42+float(puff)*5,-72-float(puff)*6)*s,3.5*s,Color(0.75,0.82,0.8,0.50))
+            if level>=4:
+                draw_colored_polygon(PackedVector2Array([
+                    center+Vector2(30,14)*s,center+Vector2(52,2)*s,
+                    center+Vector2(52,16)*s,center+Vector2(30,28)*s
+                ]),Color("#7e9695"))
+        "office":
+            draw_colored_polygon(PackedVector2Array([
+                center+Vector2(34,-3)*s,center+Vector2(52,-13)*s,
+                center+Vector2(52,29)*s,center+Vector2(34,39)*s
+            ]),Color("#6c9eac"))
+            for row in range(mini(level,4)):
+                draw_line(center+Vector2(38,5+float(row)*7)*s,center+Vector2(48,-1+float(row)*7)*s,Color("#d9f4f2"),1.4*s)
+            draw_line(center+Vector2(21,-59)*s,center+Vector2(21,-73)*s,Color("#d6d3c3"),1.8*s)
+            draw_circle(center+Vector2(21,-75)*s,2.8*s,accent)
+        "power":
+            for tower in range(mini(level,3)):
+                var p:=center+Vector2(34+float(tower)*11,-3-float(tower)*5)*s
+                draw_colored_polygon(PackedVector2Array([
+                    p,p+Vector2(8,-5)*s,p+Vector2(12,13)*s,p+Vector2(2,17)*s
+                ]),Color("#91c2bd"))
+                draw_line(p+Vector2(2,6)*s,p+Vector2(9,8)*s,Color("#e5f1de"),1.0*s)
+    if level>=5:
+        draw_circle(center+Vector2(-38,-48)*s,3.0*s,accent)
+        draw_circle(center+Vector2(-31,-52)*s,2.0*s,Color("#fff0bd"))
+
 func draw_vehicles()->void:
     for car in cars:
-        var route:Array = horizontal_route() if car["route"]=="h" else vertical_route()
+        var route:Array=car.get("path",[])
         if route.size()<2:
             continue
-        var scaled := float(car["progress"])*float(route.size()-1)
-        var idx := mini(int(floor(scaled)),route.size()-2)
-        var t := scaled-float(idx)
-        var a := tile_to_screen(route[idx])
-        var b := tile_to_screen(route[idx+1])
+        var scaled:=clampf(float(car["progress"]),0.0,float(route.size()-1)-0.001)
+        var idx:=mini(int(floor(scaled)),route.size()-2)
+        var t:=scaled-float(idx)
+        var a:=tile_to_screen(route[idx])
+        var b:=tile_to_screen(route[idx+1])
         draw_car(a.lerp(b,t),(b-a).angle(),car["color"],car["kind"])
-
-func horizontal_route()->Array:
-    var route:Array=[]
-    for x in range(1,17):
-        route.append(Vector2i(x,8))
-    return route
-
-func vertical_route()->Array:
-    var route:Array=[]
-    for y in range(3,14):
-        route.append(Vector2i(9,y))
-    return route
 
 func draw_car(pos:Vector2,angle:float,body:Color,kind:String)->void:
     var length:=30.0
@@ -285,9 +515,12 @@ func draw_car(pos:Vector2,angle:float,body:Color,kind:String)->void:
     if kind=="van":
         length=37.0
         width=17.0
-    elif kind=="truck":
+    elif kind=="truck" or kind=="delivery":
         length=45.0
         width=18.0
+    elif kind=="bus":
+        length=48.0
+        width=19.0
     draw_set_transform(pos+Vector2(1,4)*zoom,angle,Vector2(zoom,zoom))
     draw_ellipse(Vector2.ZERO,Vector2(length*0.58,width*0.72),Color(0.08,0.12,0.13,0.35))
     for wx in [-length*0.28,length*0.28]:
@@ -297,13 +530,18 @@ func draw_car(pos:Vector2,angle:float,body:Color,kind:String)->void:
     draw_colored_polygon(hull,body.darkened(0.24))
     var top:=PackedVector2Array([Vector2(length*0.45,0),Vector2(length*0.27,-width*0.40),Vector2(-length*0.28,-width*0.40),Vector2(-length*0.41,0),Vector2(-length*0.28,width*0.40),Vector2(length*0.27,width*0.40)])
     draw_colored_polygon(top,body)
-    if kind=="truck":
-        draw_rect(Rect2(Vector2(-length*0.42,-width*0.40),Vector2(length*0.43,width*0.80)),Color("#eee9dc"),true)
+    if kind=="truck" or kind=="delivery":
+        var cargo_color:=Color("#eee9dc") if kind=="truck" else Color("#d7c19a")
+        draw_rect(Rect2(Vector2(-length*0.42,-width*0.40),Vector2(length*0.43,width*0.80)),cargo_color,true)
         draw_colored_polygon(PackedVector2Array([Vector2(length*0.44,0),Vector2(length*0.22,-width*0.35),Vector2(-length*0.10,-width*0.35),Vector2(-length*0.10,width*0.35),Vector2(length*0.22,width*0.35)]),body)
     else:
         var cabin:=PackedVector2Array([Vector2(length*0.25,0),Vector2(length*0.10,-width*0.32),Vector2(-length*0.24,-width*0.32),Vector2(-length*0.34,0),Vector2(-length*0.24,width*0.32),Vector2(length*0.10,width*0.32)])
         draw_colored_polygon(cabin,Color("#d5edf0"))
-        draw_line(Vector2(-length*0.04,-width*0.28),Vector2(-length*0.04,width*0.28),Color("#6b919a"),1.0)
+        if kind=="bus":
+            draw_line(Vector2(-length*0.05,-width*0.30),Vector2(-length*0.05,width*0.30),Color("#6b919a"),1.0)
+            draw_line(Vector2(-length*0.28,-width*0.26),Vector2(-length*0.28,width*0.26),Color("#6b919a"),1.0)
+        else:
+            draw_line(Vector2(-length*0.04,-width*0.28),Vector2(-length*0.04,width*0.28),Color("#6b919a"),1.0)
     draw_circle(Vector2(length*0.48,-width*0.24),1.9,Color("#fff0b0"))
     draw_circle(Vector2(length*0.48,width*0.24),1.9,Color("#fff0b0"))
     draw_circle(Vector2(-length*0.46,-width*0.24),1.8,Color("#ec5d55"))
@@ -370,9 +608,11 @@ func draw_city_panel()->void:
         var kind:String=b["type"]
         var def:Dictionary=DEFS[kind]
         var lvl:=int(b["level"])
+        var remaining_build:=int(b.get("build_remaining_days",0))
         draw_string(ThemeDB.fallback_font,Vector2(992,157),def["name"],HORIZONTAL_ALIGNMENT_LEFT,250,19,Color("#f5f4e8"))
         draw_string(ThemeDB.fallback_font,Vector2(992,186),"ÚROVEŇ  "+str(lvl)+" / 5",HORIZONTAL_ALIGNMENT_LEFT,-1,13,Color("#f2cd77"))
-        draw_string(ThemeDB.fallback_font,Vector2(992,224),def["description"],HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#a8bebb"))
+        var status_text:String= "STAVBA · zbývá "+str(remaining_build)+" dní" if remaining_build>0 else String(def["description"])
+        draw_string(ThemeDB.fallback_font,Vector2(992,224),status_text,HORIZONTAL_ALIGNMENT_LEFT,250,12,Color("#f0c879") if remaining_build>0 else Color("#a8bebb"))
         var mult:=1.0+float(lvl-1)*0.35
         text_line(992,302,"Příjem / den",fmt_money(int(def["income"]*mult)))
         text_line(992,334,"Údržba / den",fmt_money(int(def["maintenance"]*lvl)))
@@ -381,7 +621,7 @@ func draw_city_panel()->void:
             text_line(992,398,"Obyvatelé",str(6+(lvl-1)*4))
         else:
             text_line(992,398,"Zaměstnáno",str(int(b.get("staff",0)))+" / "+str(int(def["workers"])*lvl))
-        draw_button(Rect2(992,452,250,48),"VYLEPŠIT · "+fmt_money(upgrade_cost(b)),lvl<5 and money>=upgrade_cost(b),Color("#75bb73"))
+        draw_button(Rect2(992,452,250,48),"VYLEPŠIT · "+fmt_money(upgrade_cost(b)),lvl<5 and money>=upgrade_cost(b) and remaining_build==0,Color("#75bb73"))
         draw_button(Rect2(992,510,250,42),"ZBOURAT · VRÁTÍ 25 %",true,Color("#a8574e"))
         draw_string(ThemeDB.fallback_font,Vector2(992,574),"Úrovně mění vzhled i výkon.",HORIZONTAL_ALIGNMENT_LEFT,250,11,Color("#a8bebb"))
 
@@ -471,20 +711,20 @@ func text_line(x:float,y:float,label:String,value:String)->void:
 
 func draw_toolbar()->void:
     draw_panel(Rect2(12,TOOLBAR_Y,1256,78),Color("#1c3038"),Color("#49646a"))
-    var w:=132.0
+    var w:=102.0
     for i in range(TOOLS.size()):
         var item:Dictionary=TOOLS[i]
-        var rect:=Rect2(18.0+float(i)*137.0,638,w,60)
+        var rect:=Rect2(18.0+float(i)*112.0,638,w,60)
         var unlocked:bool=item["id"] in ["select","road","home","farm"] or player_level>=unlock_level(item["id"])
         var active:bool=active_tool==item["id"]
         var fill:Color=Color("#d9b66f") if active else (Color("#263f47") if unlocked else Color("#202f35"))
         draw_panel(rect,fill,Color("#d3b86e") if active else Color("#405a61"))
         var fg:Color=Color("#26353a") if active else (Color("#edf3e6") if unlocked else Color("#71817f"))
-        draw_string(ThemeDB.fallback_font,Vector2(rect.position.x+7,rect.position.y+25),item["label"],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x-14,12,fg)
+        draw_string(ThemeDB.fallback_font,Vector2(rect.position.x+7,rect.position.y+25),item["label"],HORIZONTAL_ALIGNMENT_CENTER,rect.size.x-14,10,fg)
         var sub:String=item["cost"]
         if not unlocked:
             sub="ZAMČENO · LV "+str(unlock_level(item["id"]))
-        draw_string(ThemeDB.fallback_font,Vector2(rect.position.x+7,rect.position.y+47),sub,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x-14,9,fg.lightened(0.15))
+        draw_string(ThemeDB.fallback_font,Vector2(rect.position.x+7,rect.position.y+47),sub,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x-14,8,fg.lightened(0.15))
 
 func draw_toast()->void:
     if toast_timer<=0.0 or toast.is_empty():
@@ -628,7 +868,7 @@ func ui_click(point:Vector2)->bool:
         save_game()
         return true
     if point.y>=638 and point.y<=700:
-        var idx:=int((point.x-18.0)/137.0)
+        var idx:=int((point.x-18.0)/112.0)
         if idx>=0 and idx<TOOLS.size():
             var tool:String=TOOLS[idx]["id"]
             if tool in ["select","road","home","farm"] or player_level>=unlock_level(tool):
@@ -692,13 +932,16 @@ func world_click(point:Vector2)->void:
         if occupied(tile):
             notify("Toto políčko je obsazené.")
             return
+        if not near_road(tile):
+            notify("Novou silnici musíš napojit na existující síť.")
+            return
         if money<250:
             notify("Na silnici nemáš dost peněz.")
             return
         money-=250
         roads[tile]=true
         award_xp(2)
-        notify("Silnice postavena · −250 Kč")
+        notify("Silnice napojena do dopravní sítě · −250 Kč")
         return
     if occupied(tile):
         notify("Toto políčko je obsazené.")
@@ -724,6 +967,9 @@ func world_click(point:Vector2)->void:
 func upgrade_selected()->void:
     var b:=selected_building()
     if b.is_empty():
+        return
+    if int(b.get("build_remaining_days",0))>0:
+        notify("Nejdříve dokonči stavbu.")
         return
     var lvl:=int(b["level"])
     if lvl>=5:
@@ -795,24 +1041,39 @@ func unlock_hint()->String:
     if player_level<2:
         return "Úroveň 2: obchod a pekárna"
     if player_level<3:
-        return "Úroveň 3: továrna a sklad"
+        return "Úroveň 3: restaurace, továrna a sklad"
     if player_level<4:
-        return "Úroveň 4: elektrárna"
+        return "Úroveň 4: kanceláře a elektrárna"
     return "Další výzvy čekají!"
 
 func refresh_population()->void:
     population=0
     for b in buildings:
-        if b["type"]=="home":
+        if b["type"]=="home" and int(b.get("build_remaining_days",0))<=0:
             population+=6+(int(b["level"])-1)*4
+
+func advance_construction()->void:
+    var completed:Array=[]
+    for b in buildings:
+        var remaining:=int(b.get("build_remaining_days",0))
+        if remaining>0:
+            remaining-=1
+            b["build_remaining_days"]=remaining
+            if remaining<=0:
+                completed.append(String(DEFS[b["type"]]["name"]))
+    if not completed.is_empty():
+        notify("Dokončeno: "+", ".join(completed)+".")
 
 func advance_day()->void:
     day+=1
+    advance_construction()
     refresh_population()
     var labor:=int(float(population)*0.48)
     var power_supply:=0
     var power_need:=0
     for b in buildings:
+        if int(b.get("build_remaining_days",0))>0:
+            continue
         if b["type"]=="power":
             power_supply+=12*int(b["level"])
         else:
@@ -826,6 +1087,8 @@ func advance_day()->void:
     var expenses:=0
     var workers_used:=0
     for b in buildings:
+        if int(b.get("build_remaining_days",0))>0:
+            continue
         var kind:String=b["type"]
         var def:Dictionary=DEFS[kind]
         var lvl:=int(b["level"])
@@ -855,6 +1118,8 @@ func advance_day()->void:
             var used:=mini(int(goods["wheat"]),3*lvl)
             goods["wheat"]-=used
             goods["bread"]=mini(int(goods["bread"])+used,100)
+        elif kind=="restaurant":
+            income+=int(float(population)*8.0*staffing*power_factor)
         revenue+=income
     expenses+=int(power_need*7)
     last_interest_cost=int(round(float(loan_balance)*DAILY_LOAN_RATE))
@@ -942,7 +1207,12 @@ func load_game()->bool:
         if row.size()>=2:
             roads[Vector2i(int(row[0]),int(row[1]))]=true
     next_id=int(data.get("next_id",buildings.size()+1))
+    for b in buildings:
+        if not b.has("build_remaining_days"):
+            b["build_remaining_days"]=0
+            b["build_initial_days"]=0
     refresh_population()
+    init_traffic()
     return true
 
 func notify(message:String)->void:

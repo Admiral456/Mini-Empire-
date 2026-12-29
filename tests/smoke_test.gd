@@ -61,5 +61,34 @@ func _run_tests() -> void:
     assert(bool(game.call("load_game")), "Saved game should load")
     assert(int(game.get("money")) == saved_money, "Loading should restore the saved balance")
 
+ 
+    var route: Array = game.call("find_road_path", Vector2i(1, 8), Vector2i(16, 8))
+    assert(route.size() == 16, "Traffic route should follow all 16 connected road tiles")
+    var roads: Dictionary = game.get("roads")
+    for route_tile in route:
+        assert(roads.has(route_tile), "Every traffic waypoint must be an existing road tile")
+    var traffic: Array = game.get("cars")
+    assert(traffic.size() >= 7, "City should create several traffic types")
+    for vehicle in traffic:
+        var vehicle_path: Array = vehicle["path"]
+        assert(vehicle_path.size() >= 2, "Every spawned vehicle should receive a valid road route")
+        for road_tile in vehicle_path:
+            assert(roads.has(road_tile), "Vehicle may only drive on built roads")
+
+    var residents_before_construction := int(game.get("population"))
+    game.call("add_building", "office", Vector2i(11, 7), true)
+    var buildings_after_office: Array = game.get("buildings")
+    var new_office: Dictionary = buildings_after_office[buildings_after_office.size() - 1]
+    assert(int(new_office["build_remaining_days"]) == 4, "Office should start with four construction days")
+    assert(int(game.get("population")) == residents_before_construction, "Construction must not create population before completion")
+    game.call("advance_construction")
+    assert(int(new_office["build_remaining_days"]) == 3, "Construction should advance one day at a time")
+    game.call("advance_construction")
+    game.call("advance_construction")
+    game.call("advance_construction")
+    assert(int(new_office["build_remaining_days"]) == 0, "Office should finish after four construction days")
+    assert(load("res://assets/buildings/restaurant.svg") != null, "Restaurant artwork should be present locally")
+    assert(load("res://assets/buildings/office.svg") != null, "Office artwork should be present locally")
+
     print("Mini Empire smoke tests passed.")
     quit(0)

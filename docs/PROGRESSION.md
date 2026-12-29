@@ -20,3 +20,18 @@ Každá budova má úrovně 1–5. Vylepšení stojí peníze a zvyšuje její d
 
 ## Bankovní úvěry
 Město může čerpat úvěr po 25 000 Kč až do limitu 100 000 Kč. Z nesplacené jistiny se každý herní den účtuje úrok 1,2 %. Úvěr se splácí ručně po 25 000 Kč; pokud je dluh nižší, lze doplatit celý zbytek. Úrok je součástí denních výdajů a může město dostat do ztráty.
+
+## Stavební fáze
+Nová stavba se objeví jako staveniště s lešením a indikátorem postupu. Délka výstavby závisí na typu:
+- Rodinný dům: 1 herní den.
+- Farma a obchod: 2 herní dny.
+- Pekárna, restaurace a sklad: 3 herní dny.
+- Továrna, kanceláře a elektrárna: 4 herní dny.
+
+Dokud stavba není hotová, nezapočítává se do obyvatelstva, spotřeby energie ani do provozních nákladů a výnosů.
+
+## Nové typy budov
+- Restaurace: od úrovně hráče 3, prodává služby a jídlo obyvatelům.
+- Kancelářská budova: od úrovně hráče 4, přidává kvalifikovaná pracovní místa a vyšší fixní výnosy.
+
+Vylepšení budov přidávají viditelné prvky: pole a stroje u farem, markýzy u obchodů, terasy u restaurací, rampy a palety u skladů, další komíny u továren, přístavby kanceláří a chladicí věže elektráren.

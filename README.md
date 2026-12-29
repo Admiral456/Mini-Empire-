@@ -3,7 +3,7 @@
 **Nativní offline izometrická ekonomická strategie pro Android, vytvořená v Godot 4.**
 
 ## Stav projektu
-Prototyp v0.4. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neotevírá webový prohlížeč. Ukládání používá interní cestu `user://mini_empire_save.json`; Android internetové oprávnění je vypnuté.
+Prototyp v0.5. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neotevírá webový prohlížeč. Ukládání používá interní cestu `user://mini_empire_save.json`; Android internetové oprávnění je vypnuté.
 
 ## Funkce
 - Barevné izometrické město s vlastní sadou lokálních SVG ilustrací budov.
@@ -16,7 +16,11 @@ Prototyp v0.4. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neot
 - Městské zakázky s odměnami v penězích a XP.
 - Bankovní úvěry do 100 000 Kč, úrok 1,2 % za den a ruční splácení.
 - Samostatný finanční přehled s tržbami, výdaji, pracovní silou a energií.
-- Pohybující se osobní auta, dodávky a nákladní vozidla.
+- Silniční síť s hledáním tras po skutečně propojených silnicích.
+- Doprava: osobní auta, taxi, dodávky, zásobovací vozy, kamiony a autobusy.
+- Stavební fáze s lešením a postupem; nové budovy se zapojí do města až po dokončení.
+- Dvě nové stavby: restaurace a kancelářská budova.
+- Vizuální doplňky budov podle úrovně vylepšení.
 - Ukládání postupu lokálně v zařízení.
 
 ## Otevření projektu
