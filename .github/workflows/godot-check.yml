@@ -32,7 +32,7 @@ jobs:
       - name: Read project version
         id: project-version
         run: |
-          version="$(grep -m1 '^config/version=' project.godot | cut -d '"' -f2)"
+          version="$(grep '^config/version=' project.godot | cut -d '"' -f2)"
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
