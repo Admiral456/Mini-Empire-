@@ -35,3 +35,6 @@ Dokud stavba není hotová, nezapočítává se do obyvatelstva, spotřeby energ
 - Kancelářská budova: od úrovně hráče 4, přidává kvalifikovaná pracovní místa a vyšší fixní výnosy.
 
 Vylepšení budov přidávají viditelné prvky: pole a stroje u farem, markýzy u obchodů, terasy u restaurací, rampy a palety u skladů, další komíny u továren, přístavby kanceláří a chladicí věže elektráren.
+
+## Roční období
+Rok má čtyři vizuální sezóny, každá trvá 24 herních dní. Jaro přidává květy, léto sytější zeleň, podzim mění trávu a koruny stromů do teplých barev a zima přidává sněhové akcenty. Sezóna ovlivňuje vzhled mapy, nikoli ekonomické výpočty.

@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.0 – Roční období a proměnlivá krajina
+- Tráva a vegetace se vizuálně mění podle ročního období.
+- Jaro přidává květy, podzim spadané listí a zima sněhové akcenty.
+- Sezónní kalendář je sjednocen přes jednu funkci a pokrytý smoke testem.
+
 ## v0.5.4 – Oprava Android exportu
 - Zapnuta ETC2/ASTC komprese textur vyžadovaná Android exportem v Godotu.
 - GitHub Actions úspěšně exportovalo ARM64 APK; soubor byl debug podepsán a podpis ověřen.

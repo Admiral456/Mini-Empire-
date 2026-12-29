@@ -1,30 +1,20 @@
-# Mini Empire v0.5.4 – testovací report
+# Mini Empire v0.6.0 – testovací report
 
-## Poslední úspěšný Android build
-- GitHub Actions run: <https://github.com/Admiral456/Mini-Empire-/actions/runs/52550218099>
-- Godot: 4.4.1
-- Import a parsování projektu: **success**
-- Smoke testy: **success**
-- Android export: **success**
-- APK: `build/MiniEmpire.apk`, 27 MB
-- Debug signing: podpis vytvořen a ověřen
-- Artifact ID z prvního úspěšného exportu: `18157272085`
+## Automatické kontroly
+GitHub Actions workflow importuje projekt v Godot 4.4.1, spouští smoke testy a exportuje Android ARM64 debug APK jako artifact.
 
-Název artifactu se v následujících bězích automaticky odvozuje z `config/version` v `project.godot`.
+## Pokryté testy
+- Čtyři sezóny a přechody po 24 herních dnech.
+- Výchozí město, obyvatelstvo a vylepšování budov.
+- Zakázky a odměny.
+- Denní ekonomika, dynamický trh a prodej chleba.
+- Bankovní úvěr, denní úrok a splácení.
+- Ukládání a načítání postupu.
+- Hledání propojených silničních tras a validita dopravních cest.
+- Stavební fáze a nové assety restaurace a kanceláře.
 
-## Ověřené herní systémy
-- Výchozí město, obyvatelstvo a vylepšování.
-- Městské zakázky a vyzvednutí odměn.
-- Denní ekonomika, dynamická cena chleba a prodej zásob.
-- Bankovní úvěr, výpočet úroku a ruční splacení.
-- Lokální uložení a obnovení zůstatku.
-- Hledání cest po propojených silnicích a validita tras vozidel.
-- Stavební fáze a dokončení kancelářské budovy.
-- Lokální SVG assety restaurace a kanceláře.
+## Sezónní grafika
+Sezónní barvy trávy a stromů jsou generovány lokálně podle herního dne. Květy, listí a sněhové akcenty jsou kresleny přímo v Godotu; nejsou potřeba žádné nové vzdálené ani externí assety.
 
-## Android konfigurace
-- ARM64 only.
-- Landscape.
-- Internet permission disabled.
-- ETC2/ASTC texture import enabled.
-- Debug-signed APK určené pro ruční instalaci, ne pro Google Play release.
+## Android
+Workflow vytváří debug APK pro ARM64 a ukládá jej mezi GitHub Actions artifacts na 30 dní. APK není release build pro Google Play.

@@ -21,6 +21,7 @@ Prototyp v0.5.4. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a ne
 - Stavební fáze s lešením a postupem; nové budovy se zapojí do města až po dokončení.
 - Dvě nové stavby: restaurace a kancelářská budova.
 - Vizuální doplňky budov podle úrovně vylepšení.
+- Sezónní vzhled města: jarní květy, letní zeleň, podzimní listí a zimní sníh.
 - Ukládání postupu lokálně v zařízení.
 
 ## Otevření projektu

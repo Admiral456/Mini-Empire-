@@ -17,6 +17,18 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    print("SMOKE: seasonal environment")
+    game.set("day", 1)
+    assert(int(game.call("season_index")) == 0, "Day 1 should be spring")
+    assert(String(game.call("season_name")) == "JARO", "Spring label should match")
+    game.set("day", 24)
+    assert(int(game.call("season_index")) == 1, "Day 24 should be summer")
+    game.set("day", 48)
+    assert(int(game.call("season_index")) == 2, "Day 48 should be autumn")
+    game.set("day", 72)
+    assert(int(game.call("season_index")) == 3, "Day 72 should be winter")
+    game.set("day", 1)
+
     print("SMOKE: initial city")
     game.call("start_new_city")
     var buildings: Array = game.get("buildings")

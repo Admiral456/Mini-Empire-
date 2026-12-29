@@ -205,12 +205,14 @@ func draw_world() -> void:
             var hh := TILE_H*zoom*0.5
             var diamond := PackedVector2Array([center+Vector2(0,-hh),center+Vector2(hw,0),center+Vector2(0,hh),center+Vector2(-hw,0)])
             var shade := float((x*13+y*7)%8)/100.0
-            draw_colored_polygon(diamond,Color(0.58+shade,0.76+shade,0.40+shade*0.5))
+            draw_colored_polygon(diamond,seasonal_ground_color(shade))
             draw_polyline(PackedVector2Array([diamond[0],diamond[1],diamond[2],diamond[3],diamond[0]]),Color(0.20,0.36,0.22,0.22),0.7)
             if roads.has(tile):
                 draw_road(center,hw,hh)
-            elif not occupied(tile) and ((x*17+y*11)%31==4):
-                draw_tree(center+Vector2(0,-2*zoom),0.75+float((x+y)%3)*0.12)
+            elif not occupied(tile):
+                if (x*17+y*11)%31==4:
+                    draw_tree(center+Vector2(0,-2*zoom),0.75+float((x+y)%3)*0.12)
+                draw_seasonal_detail(center,x,y)
     draw_vehicles()
     var ordered := buildings.duplicate()
     ordered.sort_custom(func(a:Dictionary,b:Dictionary)->bool: return int(a["x"])+int(a["y"])<int(b["x"])+int(b["y"]))
@@ -228,14 +230,55 @@ func draw_road(center:Vector2,hw:float,hh:float)->void:
     draw_polyline(PackedVector2Array([p[0],p[1],p[2],p[3],p[0]]),Color("#d3d0c0"),1.4*zoom)
     draw_line(center+Vector2(-hw*0.42,-hh*0.21),center+Vector2(hw*0.42,hh*0.21),Color("#e8cb75"),1.5*zoom)
 
+func season_index()->int:
+    return int(day/24)%4
+
+func seasonal_ground_color(shade:float=0.0)->Color:
+    var base:Color
+    match season_index():
+        0:
+            base=Color("#91c86f")
+        1:
+            base=Color("#83b95d")
+        2:
+            base=Color("#b6a36a")
+        _:
+            base=Color("#b7c5c2")
+    return Color(clampf(base.r+shade,0.0,1.0),clampf(base.g+shade,0.0,1.0),clampf(base.b+shade*0.5,0.0,1.0),1.0)
+
+func seasonal_tree_colors()->Array[Color]:
+    match season_index():
+        0:
+            return [Color("#55a34f"),Color("#7acb68"),Color("#f0a8c0")]
+        1:
+            return [Color("#398c42"),Color("#55a94a"),Color("#80bf57")]
+        2:
+            return [Color("#a94f32"),Color("#d18a3d"),Color("#e4b85b")]
+        _:
+            return [Color("#6c9290"),Color("#9eb8b6"),Color("#e3eeee")]
+
+func draw_seasonal_detail(center:Vector2,x:int,y:int)->void:
+    var season:=season_index()
+    var seed_value:=(x*19+y*23)%17
+    if season==0 and seed_value<2:
+        draw_circle(center+Vector2(float(seed_value*5-3),-3)*zoom,2.0*zoom,Color("#f4d3e2"))
+    elif season==2 and seed_value<3:
+        var leaf_color:=Color("#c46a35") if seed_value==0 else Color("#e0ad49")
+        draw_ellipse(center+Vector2(float(seed_value*4-4),2)*zoom,Vector2(3,1.5)*zoom,leaf_color)
+    elif season==3 and seed_value<4:
+        draw_circle(center+Vector2(float(seed_value*4-5),-2)*zoom,2.2*zoom,Color(0.92,0.97,0.98,0.85))
+
 func draw_tree(center:Vector2,s:float)->void:
     s *= zoom
+    var colors:=seasonal_tree_colors()
     draw_ellipse(center+Vector2(1,7)*s,Vector2(9,3)*s,Color(0.18,0.25,0.16,0.28))
     draw_rect(Rect2(center+Vector2(-2,-8)*s,Vector2(4,14)*s),Color("#79583d"),true)
-    draw_circle(center+Vector2(-4,-13)*s,9*s,Color("#398c42"))
-    draw_circle(center+Vector2(5,-16)*s,9*s,Color("#55a94a"))
-    draw_circle(center+Vector2(0,-22)*s,8*s,Color("#80bf57"))
-    draw_circle(center+Vector2(-5,-16)*s,2.4*s,Color("#b0db76"))
+    draw_circle(center+Vector2(-4,-13)*s,9*s,colors[0])
+    draw_circle(center+Vector2(5,-16)*s,9*s,colors[1])
+    draw_circle(center+Vector2(0,-22)*s,8*s,colors[0])
+    draw_circle(center+Vector2(-5,-16)*s,2.4*s,colors[2])
+    if season_index()==3:
+        draw_arc(center+Vector2(0,-17)*s,8*s,3.3,5.9,18,Color("#eef5f5"),2.5*s)
 
 func draw_ellipse(center:Vector2,radii:Vector2,color:Color)->void:
     var pts := PackedVector2Array()
@@ -1227,7 +1270,7 @@ func notify(message:String)->void:
 
 func season_name()->String:
     var list:=["JARO","LÉTO","PODZIM","ZIMA"]
-    return list[int(day/24)%list.size()]
+    return list[season_index()]
 
 func fmt_money(value:int)->String:
     var raw:=str(abs(value))
