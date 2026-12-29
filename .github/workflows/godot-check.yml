@@ -27,6 +27,7 @@ jobs:
           source_root="$(find source -mindepth 1 -maxdepth 1 -type d -print -quit)"
           test -n "${source_root}"
           cp -a "${source_root}/." .
+          rm -rf source source.zip
 
       - name: Install Godot
         uses: chickensoft-games/setup-godot@v2
