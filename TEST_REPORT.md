@@ -1,12 +1,13 @@
-# Mini Empire v0.4 – testovací report
+# Mini Empire v0.4.0 – testovací report
 
-## Automatická kontrola na GitHubu
-Workflow `.github/workflows/godot-check.yml`:
-1. Stáhne přes GitHub API zdrojový ZIP konkrétního commitu.
-2. Importuje a parsuje projekt přes Godot headless editor.
-3. Spouští `tests/smoke_test.gd`.
+## Poslední automatický běh
+<https://github.com/Admiral456/Mini-Empire-/actions/runs/52516928986>
 
-Poslední dokončený běh před bankovní aktualizací: **úspěšný** – Godot 4.4.1 importoval projekt a smoke testy prošly. Aktuální v0.4 commit spouští novou kontrolu.
+- GitHub Actions: **success**
+- Engine: Godot 4.4.1
+- Import a parsování projektu: **success**
+- Smoke testy: **success**
+- Výstup: `Mini Empire smoke tests passed.`
 
 ## Pokryté smoke testy
 - Načtení hlavní scény a vytvoření výchozího města.
@@ -26,4 +27,4 @@ Poslední dokončený běh před bankovní aktualizací: **úspěšný** – God
 - Android export preset je landscape, ARM64 a `permissions/internet=false`.
 
 ## Omezení
-APK nebylo v tomto prostředí exportováno ani testováno na fyzickém telefonu. K tomu jsou potřeba Android SDK/JDK a exportní šablony Godotu.
+Godot projekt je ověřený headless testem, ale APK nebylo v tomto prostředí exportováno ani testováno na fyzickém telefonu. K tomu jsou potřeba Android SDK/JDK a exportní šablony Godotu.
