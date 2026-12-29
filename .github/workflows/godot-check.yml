@@ -29,6 +29,13 @@ jobs:
           cp -a "${source_root}/." .
           rm -rf source source.zip
 
+      - name: Read project version
+        id: project-version
+        run: |
+          version="$(sed -n 's/^config\/version="\\([^"]*\\)"/\\1/p' project.godot | head -n 1)"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
@@ -89,7 +96,7 @@ jobs:
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: MiniEmpire-v0.5.3-Android-ARM64-debug
+          name: MiniEmpire-v${{ steps.project-version.outputs.version }}-Android-ARM64-debug
           path: build/MiniEmpire.apk
           if-no-files-found: error
           retention-days: 30

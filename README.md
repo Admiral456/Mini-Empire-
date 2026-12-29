@@ -3,7 +3,7 @@
 **Nativní offline izometrická ekonomická strategie pro Android, vytvořená v Godot 4.**
 
 ## Stav projektu
-Prototyp v0.5.3. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neotevírá webový prohlížeč. Ukládání používá interní cestu `user://mini_empire_save.json`; Android internetové oprávnění je vypnuté.
+Prototyp v0.5.4. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neotevírá webový prohlížeč. Ukládání používá interní cestu `user://mini_empire_save.json`; Android internetové oprávnění je vypnuté.
 
 ## Funkce
 - Barevné izometrické město s vlastní sadou lokálních SVG ilustrací budov.

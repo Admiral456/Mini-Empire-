@@ -2,6 +2,8 @@
 
 ## v0.5.4 – Oprava Android exportu
 - Zapnuta ETC2/ASTC komprese textur vyžadovaná Android exportem v Godotu.
+- GitHub Actions úspěšně exportovalo ARM64 APK; soubor byl debug podepsán a podpis ověřen.
+- Název artifactu se automaticky odvozuje z verze projektu.
 - Zvýšeno Android version code a projektová verze na 0.5.4.
 
 # Changelog
