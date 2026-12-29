@@ -10,11 +10,13 @@ func _run_tests() -> void:
     root.add_child(game)
     await process_frame
 
+    print("SMOKE: initial city")
     game.call("start_new_city")
     var buildings: Array = game.get("buildings")
     assert(buildings.size() == 3, "New city should have two homes and one farm")
     assert(int(game.get("population")) == 12, "Starting population should be 12")
 
+    print("SMOKE: building upgrade")
     var initial_money := int(game.get("money"))
     var first_home: Dictionary = buildings[0]
     game.set("selected_id", int(first_home["id"]))
@@ -23,6 +25,7 @@ func _run_tests() -> void:
     assert(int(upgraded["level"]) == 2, "Selected home should upgrade to level 2")
     assert(int(game.get("money")) < initial_money, "Upgrade should cost money")
 
+    print("SMOKE: city contracts")
     var missions: Array = game.get("missions")
     assert(missions.size() == 4, "Four city contracts should be available")
     game.set("daily_profit_streak", 3)
@@ -32,6 +35,7 @@ func _run_tests() -> void:
     missions = game.get("missions")
     assert(bool(missions[3]["claimed"]), "Completed contract should be claimable")
 
+    print("SMOKE: market and bakery")
     var stock: Dictionary = game.get("goods")
     stock["bread"] = 20
     game.set("goods", stock)
@@ -43,6 +47,7 @@ func _run_tests() -> void:
     assert(int(game.get("market_price_bread")) == 65, "High bread stock should lower the market price")
     assert(int(game.get("total_bread_sold")) == 4, "A staffed shop should sell the daily bread demand")
 
+    print("SMOKE: bank loan")
     var before_loan_money := int(game.get("money"))
     game.call("take_loan")
     assert(int(game.get("loan_balance")) == 25000, "Bank should issue a 25,000 Kč loan")
@@ -62,6 +67,7 @@ func _run_tests() -> void:
     assert(int(game.get("money")) == saved_money, "Loading should restore the saved balance")
 
  
+    print("SMOKE: live traffic routes")
     var route: Array = game.call("find_road_path", Vector2i(1, 8), Vector2i(16, 8))
     assert(route.size() == 16, "Traffic route should follow all 16 connected road tiles")
     var roads: Dictionary = game.get("roads")
@@ -75,6 +81,7 @@ func _run_tests() -> void:
         for road_tile in vehicle_path:
             assert(roads.has(road_tile), "Vehicle may only drive on built roads")
 
+    print("SMOKE: construction stages")
     var residents_before_construction := int(game.get("population"))
     game.call("add_building", "office", Vector2i(11, 7), true)
     var buildings_after_office: Array = game.get("buildings")

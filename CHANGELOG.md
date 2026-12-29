@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.1 – Bezpečnější hledání tras
+- Rekonstrukce silniční trasy má ochranu proti chybnému řetězení předchozích uzlů.
+- Smoke test má výpisy jednotlivých částí a pevný časový limit.
+
+# Changelog
+
 ## v0.5 – Živé město a stavební fáze
 - Vozidla nyní hledají trasy po propojených silnicích pomocí BFS namísto dvou pevných tras.
 - Přidány typy dopravy: taxi, autobus a zásobovací vůz.

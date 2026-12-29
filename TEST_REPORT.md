@@ -1,26 +1,18 @@
-# Mini Empire v0.5.0 – testovací report
+# Mini Empire v0.5.1 – testovací report
 
-## Automatická kontrola na GitHubu
-Workflow `.github/workflows/godot-check.yml`:
-1. Stáhne přes GitHub API zdrojový ZIP konkrétního commitu.
-2. Importuje a parsuje projekt přes Godot headless editor.
-3. Spouští `tests/smoke_test.gd`.
+## Poslední automatický běh
+Aktuální kontrola: <https://github.com/Admiral456/Mini-Empire-/actions>
 
-## Pokryté smoke testy
-- Načtení hlavní scény a vytvoření výchozího města.
-- Vylepšení domu, zakázky, denní ekonomika a dynamická cena chleba.
-- Bankovní úvěr, výpočet úroku a ruční splacení.
-- Lokální uložení a obnovení zůstatku.
-- Vyhledání cesty po propojené silniční síti.
-- Ověření, že všechna vozidla mají platnou trasu pouze po postavených silnicích.
-- Vznik staveniště, odpočet stavebních dní a dokončení kancelářské budovy.
-- Přítomnost lokálních SVG assetů restaurace a kancelářské budovy.
+Workflow nejprve importuje projekt v Godot 4.4.1 a potom spouští smoke test s limitem 90 sekund. Test vypisuje jednotlivé fáze pro snazší diagnostiku.
 
-## Statické kontroly
-- Všechny herní obrázky jsou lokální SVG soubory.
-- Hra nepoužívá vzdálené URL, CDN, webové fonty, JavaScript ani localStorage.
-- Ukládání používá `FileAccess` a cestu `user://mini_empire_save.json`.
-- Android export preset je landscape, ARM64 a `permissions/internet=false`.
+## Pokryté testy
+- Výchozí město, obyvatelstvo a vylepšování.
+- Zakázky, trh, dynamická cena chleba.
+- Bankovní úvěr, úrok a splácení.
+- Ukládání a načítání.
+- Hledání tras a kontrola, že vozidla používají jen existující silnice.
+- Stavební fáze a dokončení kancelářské budovy.
+- Lokální SVG assety restaurace a kanceláře.
 
 ## Omezení
 APK zatím nebylo exportováno ani testováno na fyzickém telefonu. K tomu jsou potřeba Android SDK/JDK a exportní šablony Godotu.

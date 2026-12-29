@@ -314,9 +314,15 @@ func find_road_path(start:Vector2i,goal:Vector2i)->Array:
         return []
     var path:Array=[goal]
     var cursor:Vector2i=goal
-    while cursor!=start:
+    var safety_limit:=roads.size()+1
+    while cursor!=start and safety_limit>0:
+        if not previous.has(cursor):
+            return []
         cursor=previous[cursor]
         path.push_front(cursor)
+        safety_limit-=1
+    if cursor!=start:
+        return []
     return path
 
 func create_traffic_route()->Array:
