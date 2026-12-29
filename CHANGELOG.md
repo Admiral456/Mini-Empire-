@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5.3 – Automatický Android export
+- GitHub Actions nově instaluje JDK 17, Android SDK/NDK a Godot exportní šablony.
+- Po úspěšných smoke testech exportuje ARM64 Android debug APK.
+- APK se ukládá jako GitHub Actions artifact na 30 dní.
+- Export používá dočasný debug signing key; release keystore není součástí repozitáře.
+
+# Changelog
+
 ## v0.5.2 – Oprava typování a test bootstrapu
 - Explicitní typ Vector2i při čtení sousedních silničních políček.
 - Smoke test nyní končí okamžitě s chybou, pokud se nenačte hlavní scéna nebo herní skript.

@@ -1,4 +1,4 @@
-name: Godot validation
+name: Godot validation and Android APK
 
 on:
   push:
@@ -29,14 +29,68 @@ jobs:
           cp -a "${source_root}/." .
           rm -rf source source.zip
 
-      - name: Install Godot
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android export components
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "ndk;23.2.8568313" \
+            "cmake;3.10.2.4988404"
+
+      - name: Install Godot and export templates
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.4.1
           use-dotnet: false
+          include-templates: true
 
       - name: Import and parse project
         run: godot --headless --editor --path . --quit
 
       - name: Run smoke tests
         run: timeout 90s godot --headless --path . --script res://tests/smoke_test.gd
+
+      - name: Create temporary debug signing key
+        run: |
+          mkdir -p "${RUNNER_TEMP}/android-keystore"
+          keytool -genkeypair -v \
+            -keystore "${RUNNER_TEMP}/android-keystore/mini-empire-debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Export Android ARM64 APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/android-keystore/mini-empire-debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          timeout 20m godot --headless --path . --export-debug "Android" build/MiniEmpire.apk
+          test -s build/MiniEmpire.apk
+          ls -lh build/MiniEmpire.apk
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniEmpire-v0.5.3-Android-ARM64-debug
+          path: build/MiniEmpire.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -1,30 +1,26 @@
-# Mini Empire v0.5.2 – testovací report
+# Mini Empire v0.5.3 – testovací report
 
-## Poslední automatický běh
-<https://github.com/Admiral456/Mini-Empire-/actions/runs/52548823313>
+## Automatická kontrola a Android export
+GitHub Actions workflow `.github/workflows/godot-check.yml`:
+1. Stáhne zdrojový snapshot přes GitHub API.
+2. Nastaví JDK 17 a Android SDK/NDK.
+3. Nainstaluje Godot 4.4.1 včetně exportních šablon.
+4. Importuje a parsuje projekt.
+5. Spustí smoke testy.
+6. Vytvoří ARM64 debug-signed APK a nahraje jej jako artifact na 30 dní.
 
-- GitHub Actions: **success**
-- Engine: Godot 4.4.1
-- Import a parsování projektu: **success**
-- Smoke testy: **success**
-- Výstup: `Mini Empire smoke tests passed.`
-
-## Pokryté testy
+## Pokryté smoke testy
 - Výchozí město, obyvatelstvo a vylepšování.
 - Městské zakázky a vyzvednutí odměn.
 - Denní ekonomika, dynamická cena chleba a prodej zásob.
 - Bankovní úvěr, výpočet úroku a ruční splacení.
 - Lokální uložení a obnovení zůstatku.
-- Hledání cest po propojených silnicích.
-- Ověření, že všechna vozidla mají platnou trasu pouze po postavených silnicích.
-- Stavební fáze a dokončení kancelářské budovy po čtyřech herních dnech.
-- Přítomnost lokálních SVG assetů restaurace a kancelářské budovy.
+- Hledání cest po propojených silnicích a validita tras vozidel.
+- Stavební fáze a dokončení kancelářské budovy.
+- Lokální SVG assety restaurace a kanceláře.
 
-## Statické kontroly
-- Všechny herní obrázky jsou lokální SVG soubory.
-- Hra nepoužívá vzdálené URL, CDN, webové fonty, JavaScript ani localStorage.
-- Ukládání používá `FileAccess` a cestu `user://mini_empire_save.json`.
-- Android export preset je landscape, ARM64 a `permissions/internet=false`.
+## Android export
+Export je pouze ARM64 a debug-podepsaný pro ruční instalaci. Nepoužívá internetové oprávnění. Není to release podpis pro Google Play.
 
 ## Omezení
-APK zatím nebylo exportováno ani testováno na fyzickém telefonu. K tomu jsou potřeba Android SDK/JDK a exportní šablony Godotu.
+APK bude považováno za hotové až po úspěšném běhu nové Android exportní úlohy a ověření nahraného artifactu.
