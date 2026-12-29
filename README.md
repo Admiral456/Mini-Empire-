@@ -14,6 +14,7 @@ Prototyp v0.3. Projekt je samostatná Godot aplikace — nejde o HTML/PWA a neot
 - Výrobní řetězec farma → pekárna → obchod.
 - Proměnlivá cena chleba podle poptávky a skladových zásob.
 - Městské zakázky s odměnami v penězích a XP.
+- Bankovní úvěry do 100 000 Kč, úrok 1,2 % za den a ruční splácení.
 - Samostatný finanční přehled s tržbami, výdaji, pracovní silou a energií.
 - Pohybující se osobní auta, dodávky a nákladní vozidla.
 - Ukládání postupu lokálně v zařízení.

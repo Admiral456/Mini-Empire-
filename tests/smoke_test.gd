@@ -43,6 +43,17 @@ func _run_tests() -> void:
     assert(int(game.get("market_price_bread")) == 65, "High bread stock should lower the market price")
     assert(int(game.get("total_bread_sold")) == 4, "A staffed shop should sell the daily bread demand")
 
+    var before_loan_money := int(game.get("money"))
+    game.call("take_loan")
+    assert(int(game.get("loan_balance")) == 25000, "Bank should issue a 25,000 Kč loan")
+    assert(int(game.get("money")) == before_loan_money + 25000, "Loan should add cash to the city")
+
+    game.call("advance_day")
+    assert(int(game.get("last_interest_cost")) == 300, "Daily 1.2% interest on 25,000 Kč should be 300 Kč")
+
+    game.call("repay_loan")
+    assert(int(game.get("loan_balance")) == 0, "Loan should be repayable in a 25,000 Kč installment")
+
     game.call("save_game", false)
     assert(FileAccess.file_exists("user://mini_empire_save.json"), "Local save file should exist")
     var saved_money := int(game.get("money"))

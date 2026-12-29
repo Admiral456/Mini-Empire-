@@ -11,6 +11,9 @@ const MAP_RECT := Rect2(14, 88, 940, 530)
 const PANEL_RECT := Rect2(970, 88, 296, 530)
 const TOOLBAR_Y := 630.0
 const SAVE_PATH := "user://mini_empire_save.json"
+const LOAN_STEP := 25000
+const LOAN_LIMIT := 100000
+const DAILY_LOAN_RATE := 0.012
 
 const TOOLS := [
     {"id":"select","label":"VYBRAT","cost":""},
@@ -83,6 +86,8 @@ var last_revenue := 0
 var last_expenses := 0
 var last_power_supply := 0
 var last_power_need := 0
+var loan_balance := 0
+var last_interest_cost := 0
 
 func _ready() -> void:
     mouse_filter = Control.MOUSE_FILTER_STOP
@@ -117,6 +122,8 @@ func start_new_city() -> void:
     last_expenses = 0
     last_power_supply = 0
     last_power_need = 0
+    loan_balance = 0
+    last_interest_cost = 0
     panel_mode = "city"
     init_missions()
     for x in range(1,17):
@@ -401,19 +408,22 @@ func draw_mission_panel()->void:
 func draw_finance_panel()->void:
     draw_string(ThemeDB.fallback_font,Vector2(992,157),"EKONOMICKÝ PŘEHLED",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("#f5f4e8"))
     draw_string(ThemeDB.fallback_font,Vector2(992,180),"Poslední uzavřený den",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8bebb"))
-    text_line(992,222,"Tržby",fmt_money(last_revenue))
-    text_line(992,254,"Provozní náklady",fmt_money(last_expenses))
-    text_line(992,286,"Čistá bilance",fmt_money(balance))
-    draw_line(Vector2(992,305),Vector2(1242,305),Color("#49646a"),1.0)
-    draw_string(ThemeDB.fallback_font,Vector2(992,337),"KAPACITY MĚSTA",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
-    text_line(992,370,"Pracovní síla",str(int(float(population)*0.48)))
-    text_line(992,402,"Požadovaná energie",str(last_power_need)+" MW")
-    text_line(992,434,"Výroba energie",str(last_power_supply)+" MW")
-    draw_line(Vector2(992,453),Vector2(1242,453),Color("#49646a"),1.0)
-    draw_string(ThemeDB.fallback_font,Vector2(992,484),"TRH A ZÁSOBY",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
-    text_line(992,516,"Cena chleba",str(market_price_bread)+" Kč")
-    text_line(992,548,"Prodáno celkem",str(total_bread_sold))
-    draw_string(ThemeDB.fallback_font,Vector2(992,584),"Zisková série: "+str(daily_profit_streak)+" dní",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a9c1bc"))
+    text_line(992,218,"Tržby",fmt_money(last_revenue))
+    text_line(992,246,"Provozní náklady",fmt_money(last_expenses))
+    text_line(992,274,"Čistá bilance",fmt_money(balance))
+    text_line(992,302,"Bankovní dluh",fmt_money(loan_balance))
+    text_line(992,330,"Denní úrok",fmt_money(last_interest_cost))
+    draw_line(Vector2(992,346),Vector2(1242,346),Color("#49646a"),1.0)
+    draw_string(ThemeDB.fallback_font,Vector2(992,373),"KAPACITY MĚSTA",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
+    text_line(992,398,"Pracovní síla",str(int(float(population)*0.48)))
+    text_line(992,426,"Požadovaná energie",str(last_power_need)+" MW")
+    text_line(992,454,"Výroba energie",str(last_power_supply)+" MW")
+    draw_line(Vector2(992,470),Vector2(1242,470),Color("#49646a"),1.0)
+    draw_string(ThemeDB.fallback_font,Vector2(992,496),"TRH A ZÁSOBY",HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#a8c0bd"))
+    text_line(992,520,"Cena chleba",str(market_price_bread)+" Kč")
+    text_line(992,546,"Prodáno celkem",str(total_bread_sold))
+    draw_button(Rect2(992,566,120,38),"ÚVĚR +25k",loan_balance+LOAN_STEP<=LOAN_LIMIT,Color("#568f9c"))
+    draw_button(Rect2(1120,566,122,38),"SPLATIT 25k",loan_balance>0 and money>=mini(LOAN_STEP,loan_balance),Color("#75bb73"))
 
 func mission_claim_rect(index:int)->Rect2:
     return Rect2(1164,240.0+float(index)*99.0,78,35)
@@ -645,6 +655,13 @@ func ui_click(point:Vector2)->bool:
                 if mission_claim_rect(i).has_point(point):
                     claim_mission(i)
                     return true
+        elif panel_mode=="finance":
+            if Rect2(992,566,120,38).has_point(point):
+                take_loan()
+                return true
+            if Rect2(1120,566,122,38).has_point(point):
+                repay_loan()
+                return true
         elif panel_mode=="city":
             var b:=selected_building()
             if b.is_empty():
@@ -735,6 +752,28 @@ func demolish_selected()->void:
     refresh_population()
     notify("Budova zbourána · vráceno "+fmt_money(refund))
 
+func take_loan()->void:
+    if loan_balance+LOAN_STEP>LOAN_LIMIT:
+        notify("Dosáhl jsi limitu bankovního úvěru.")
+        return
+    loan_balance+=LOAN_STEP
+    money+=LOAN_STEP
+    notify("Banka poskytla úvěr "+fmt_money(LOAN_STEP)+". Úrok 1,2 % za den.")
+    save_game(false)
+
+func repay_loan()->void:
+    if loan_balance<=0:
+        notify("Nemáš žádný bankovní dluh.")
+        return
+    var payment:=mini(LOAN_STEP,loan_balance)
+    if money<payment:
+        notify("Na splátku nemáš dost hotovosti.")
+        return
+    money-=payment
+    loan_balance-=payment
+    notify("Splaceno "+fmt_money(payment)+".")
+    save_game(false)
+
 func upgrade_cost(b:Dictionary)->int:
     var base:=int(DEFS[b["type"]]["cost"])
     return int(round(float(base)*(0.55+float(int(b["level"]))*0.48)))
@@ -818,6 +857,8 @@ func advance_day()->void:
             goods["bread"]=mini(int(goods["bread"])+used,100)
         revenue+=income
     expenses+=int(power_need*7)
+    last_interest_cost=int(round(float(loan_balance)*DAILY_LOAN_RATE))
+    expenses+=last_interest_cost
     balance=revenue-expenses
     money+=balance
     last_revenue = revenue
@@ -848,7 +889,8 @@ func save_game(show_message:bool=true)->void:
         "balance":balance,"goods":goods,"roads":road_data,"buildings":buildings,"next_id":next_id,
         "missions":missions,"daily_profit_streak":daily_profit_streak,"total_bread_sold":total_bread_sold,
         "market_price_bread":market_price_bread,"last_revenue":last_revenue,"last_expenses":last_expenses,
-        "last_power_supply":last_power_supply,"last_power_need":last_power_need
+        "last_power_supply":last_power_supply,"last_power_need":last_power_need,
+        "loan_balance":loan_balance,"last_interest_cost":last_interest_cost
     }
     var file:=FileAccess.open(SAVE_PATH,FileAccess.WRITE)
     if file==null:
@@ -883,6 +925,8 @@ func load_game()->bool:
     last_expenses=int(data.get("last_expenses",0))
     last_power_supply=int(data.get("last_power_supply",0))
     last_power_need=int(data.get("last_power_need",0))
+    loan_balance=int(data.get("loan_balance",0))
+    last_interest_cost=int(data.get("last_interest_cost",0))
     if data.has("missions"):
         missions.clear()
         for mission_data in data.get("missions",[]):
