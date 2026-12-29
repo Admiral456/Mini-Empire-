@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.5.4 – Oprava Android exportu
+- Zapnuta ETC2/ASTC komprese textur vyžadovaná Android exportem v Godotu.
+- Zvýšeno Android version code a projektová verze na 0.5.4.
+
+# Changelog
+
 ## v0.5.3 – Automatický Android export
 - GitHub Actions nově instaluje JDK 17, Android SDK/NDK a Godot exportní šablony.
 - Po úspěšných smoke testech exportuje ARM64 Android debug APK.
