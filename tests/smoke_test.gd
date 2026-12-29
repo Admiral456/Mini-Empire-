@@ -32,12 +32,23 @@ func _run_tests() -> void:
     missions = game.get("missions")
     assert(bool(missions[3]["claimed"]), "Completed contract should be claimable")
 
+    var stock: Dictionary = game.get("goods")
+    stock["bread"] = 20
+    game.set("goods", stock)
+    game.call("add_building", "shop", Vector2i(10, 7), false)
+
     var previous_day := int(game.get("day"))
     game.call("advance_day")
     assert(int(game.get("day")) == previous_day + 1, "Economy should advance exactly one day")
+    assert(int(game.get("market_price_bread")) == 65, "High bread stock should lower the market price")
+    assert(int(game.get("total_bread_sold")) == 4, "A staffed shop should sell the daily bread demand")
 
     game.call("save_game", false)
     assert(FileAccess.file_exists("user://mini_empire_save.json"), "Local save file should exist")
+    var saved_money := int(game.get("money"))
+    game.set("money", 1)
+    assert(bool(game.call("load_game")), "Saved game should load")
+    assert(int(game.get("money")) == saved_money, "Loading should restore the saved balance")
 
     print("Mini Empire smoke tests passed.")
     quit(0)
